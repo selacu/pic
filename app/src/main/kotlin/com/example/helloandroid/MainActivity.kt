@@ -91,6 +91,14 @@ class MainActivity : AppCompatActivity() {
             openCamera()
         }
 
+        binding.btnRotateLeft.setOnClickListener {
+            binding.cropImageView.rotateNegative90Degrees()
+        }
+
+        binding.btnRotateRight.setOnClickListener {
+            binding.cropImageView.rotate90Degrees()
+        }
+
         binding.btnCrop.setOnClickListener {
             showAspectRatioMenu()
         }

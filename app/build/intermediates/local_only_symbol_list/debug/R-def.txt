@@ -16,6 +16,8 @@ id btnCancel
 id btnCrop
 id btnGallery
 id btnRetake
+id btnRotateLeft
+id btnRotateRight
 id btnSave
 id buttonContainer
 id cropButtonRow

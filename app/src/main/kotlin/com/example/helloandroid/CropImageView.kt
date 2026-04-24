@@ -13,6 +13,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
 import androidx.annotation.ColorInt
+import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
 
@@ -39,6 +40,10 @@ class CropImageView @JvmOverloads constructor(
     private var lastTouchX = 0.0f
     private var lastTouchY = 0.0f
     private var activePointerId = INVALID_POINTER_ID
+
+    private var rotationDegrees = 0.0f
+    private var initialRotation = 0.0f
+    private var isRotationEnabled = true
 
     private val cropFrameRect = RectF()
     private val cropFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -70,6 +75,7 @@ class CropImageView @JvmOverloads constructor(
         private const val TOUCH_MODE_DRAG = 1
         private const val TOUCH_MODE_SCALE = 2
         private const val TOUCH_MODE_CROP = 3
+        private const val TOUCH_MODE_ROTATE = 4
     }
 
     init {
@@ -107,6 +113,37 @@ class CropImageView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setRotationEnabled(enabled: Boolean) {
+        isRotationEnabled = enabled
+    }
+
+    fun rotate(degrees: Float) {
+        rotationDegrees = (rotationDegrees + degrees) % 360
+        if (rotationDegrees < 0) {
+            rotationDegrees += 360
+        }
+        updateMatrix()
+        invalidate()
+    }
+
+    fun rotate90Degrees() {
+        rotate(90f)
+    }
+
+    fun rotateNegative90Degrees() {
+        rotate(-90f)
+    }
+
+    fun getImageRotation(): Float {
+        return rotationDegrees
+    }
+
+    fun resetRotation() {
+        rotationDegrees = 0.0f
+        updateMatrix()
+        invalidate()
+    }
+
     private fun resetTransform() {
         originalBitmap?.let { bitmap ->
             scaleFactor = 1.0f
@@ -137,10 +174,19 @@ class CropImageView @JvmOverloads constructor(
     }
 
     private fun updateMatrix() {
-        displayMatrix.reset()
-        displayMatrix.postTranslate(translateX, translateY)
-        displayMatrix.postScale(scaleFactor, scaleFactor, translateX, translateY)
-        displayMatrix.invert(inverseMatrix)
+        originalBitmap?.let { bitmap ->
+            displayMatrix.reset()
+            val bitmapWidth = bitmap.width.toFloat()
+            val bitmapHeight = bitmap.height.toFloat()
+
+            val centerX = translateX + bitmapWidth * scaleFactor / 2
+            val centerY = translateY + bitmapHeight * scaleFactor / 2
+
+            displayMatrix.postTranslate(translateX, translateY)
+            displayMatrix.postScale(scaleFactor, scaleFactor, translateX, translateY)
+            displayMatrix.postRotate(rotationDegrees, centerX, centerY)
+            displayMatrix.invert(inverseMatrix)
+        }
     }
 
     private fun updateCropFrame() {
@@ -285,7 +331,12 @@ class CropImageView @JvmOverloads constructor(
 
             MotionEvent.ACTION_POINTER_DOWN -> {
                 if (pointerIndex == 1) {
-                    touchMode = TOUCH_MODE_SCALE
+                    if (isRotationEnabled) {
+                        touchMode = TOUCH_MODE_ROTATE
+                        initialRotation = getAngleBetweenPointers(event)
+                    } else {
+                        touchMode = TOUCH_MODE_SCALE
+                    }
                     activePointerId = pointerId
                 }
             }
@@ -303,6 +354,23 @@ class CropImageView @JvmOverloads constructor(
 
                     TOUCH_MODE_SCALE -> {
                         scaleGestureDetector.onTouchEvent(event)
+                    }
+
+                    TOUCH_MODE_ROTATE -> {
+                        if (event.pointerCount >= 2) {
+                            val currentRotation = getAngleBetweenPointers(event)
+                            val deltaRotation = currentRotation - initialRotation
+                            rotationDegrees += deltaRotation
+                            if (rotationDegrees < 0) {
+                                rotationDegrees += 360
+                            } else if (rotationDegrees >= 360) {
+                                rotationDegrees -= 360
+                            }
+                            initialRotation = currentRotation
+                            updateMatrix()
+                            scaleGestureDetector.onTouchEvent(event)
+                            invalidate()
+                        }
                     }
 
                     TOUCH_MODE_DRAG -> {
@@ -342,6 +410,13 @@ class CropImageView @JvmOverloads constructor(
         }
 
         return true
+    }
+
+    private fun getAngleBetweenPointers(event: MotionEvent): Float {
+        if (event.pointerCount < 2) return 0f
+        val dx = event.getX(0) - event.getX(1)
+        val dy = event.getY(0) - event.getY(1)
+        return Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
     }
 
     private fun getTouchedCorner(x: Float, y: Float): Int {
@@ -516,6 +591,25 @@ class CropImageView @JvmOverloads constructor(
 
     fun getCroppedBitmap(): Bitmap? {
         originalBitmap?.let { bitmap ->
+            if (rotationDegrees != 0f) {
+                val rotatedBitmap = getRotatedBitmap(bitmap)
+                rotatedBitmap?.let { rotated ->
+                    val tempOriginal = originalBitmap
+                    originalBitmap = rotated
+                    resetTransformWithCurrentBitmap()
+                    val result = internalGetCroppedBitmap()
+                    originalBitmap = tempOriginal
+                    resetTransform()
+                    return result
+                }
+            }
+            return internalGetCroppedBitmap()
+        }
+        return null
+    }
+
+    private fun internalGetCroppedBitmap(): Bitmap? {
+        originalBitmap?.let { bitmap ->
             val srcRectF = RectF()
             inverseMatrix.mapRect(srcRectF, cropFrameRect)
 
@@ -529,6 +623,47 @@ class CropImageView @JvmOverloads constructor(
             }
         }
         return null
+    }
+
+    private fun getRotatedBitmap(bitmap: Bitmap): Bitmap? {
+        return try {
+            val matrix = Matrix()
+            matrix.postRotate(rotationDegrees)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    private fun resetTransformWithCurrentBitmap() {
+        originalBitmap?.let { bitmap ->
+            scaleFactor = 1.0f
+            translateX = 0.0f
+            translateY = 0.0f
+            rotationDegrees = 0.0f
+
+            val viewWidth = width.toFloat()
+            val viewHeight = height.toFloat()
+
+            if (viewWidth > 0 && viewHeight > 0 && bitmap.width > 0 && bitmap.height > 0) {
+                val bitmapWidth = bitmap.width.toFloat()
+                val bitmapHeight = bitmap.height.toFloat()
+
+                val scaleX = viewWidth / bitmapWidth
+                val scaleY = viewHeight / bitmapHeight
+                scaleFactor = min(scaleX, scaleY)
+
+                minScale = scaleFactor
+                maxScale = scaleFactor * 10
+
+                translateX = (viewWidth - bitmapWidth * scaleFactor) / 2
+                translateY = (viewHeight - bitmapHeight * scaleFactor) / 2
+            }
+
+            updateMatrix()
+            updateCropFrame()
+        }
     }
 
     private inner class ScaleListener : ScaleGestureDetector.SimpleOnScaleGestureListener() {

@@ -39,6 +39,12 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnRetake;
 
   @NonNull
+  public final Button btnRotateLeft;
+
+  @NonNull
+  public final Button btnRotateRight;
+
+  @NonNull
   public final Button btnSave;
 
   @NonNull
@@ -64,7 +70,8 @@ public final class ActivityMainBinding implements ViewBinding {
 
   private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
       @NonNull Button btnCancel, @NonNull Button btnCrop, @NonNull Button btnGallery,
-      @NonNull Button btnRetake, @NonNull Button btnSave, @NonNull LinearLayout buttonContainer,
+      @NonNull Button btnRetake, @NonNull Button btnRotateLeft, @NonNull Button btnRotateRight,
+      @NonNull Button btnSave, @NonNull LinearLayout buttonContainer,
       @NonNull LinearLayout cropButtonRow, @NonNull CropImageView cropImageView,
       @NonNull FloatingActionButton fabConfirm, @NonNull ImageView ivPlaceholder,
       @NonNull ImageView ivPreview, @NonNull LinearLayout previewButtonRow) {
@@ -74,6 +81,8 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
     this.btnRetake = btnRetake;
+    this.btnRotateLeft = btnRotateLeft;
+    this.btnRotateRight = btnRotateRight;
     this.btnSave = btnSave;
     this.buttonContainer = buttonContainer;
     this.cropButtonRow = cropButtonRow;
@@ -141,6 +150,18 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnRotateLeft;
+      Button btnRotateLeft = ViewBindings.findChildViewById(rootView, id);
+      if (btnRotateLeft == null) {
+        break missingId;
+      }
+
+      id = R.id.btnRotateRight;
+      Button btnRotateRight = ViewBindings.findChildViewById(rootView, id);
+      if (btnRotateRight == null) {
+        break missingId;
+      }
+
       id = R.id.btnSave;
       Button btnSave = ViewBindings.findChildViewById(rootView, id);
       if (btnSave == null) {
@@ -190,8 +211,8 @@ public final class ActivityMainBinding implements ViewBinding {
       }
 
       return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnCrop,
-          btnGallery, btnRetake, btnSave, buttonContainer, cropButtonRow, cropImageView, fabConfirm,
-          ivPlaceholder, ivPreview, previewButtonRow);
+          btnGallery, btnRetake, btnRotateLeft, btnRotateRight, btnSave, buttonContainer,
+          cropButtonRow, cropImageView, fabConfirm, ivPlaceholder, ivPreview, previewButtonRow);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
