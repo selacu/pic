@@ -591,21 +591,110 @@ class CropImageView @JvmOverloads constructor(
 
     fun getCroppedBitmap(): Bitmap? {
         originalBitmap?.let { bitmap ->
-            if (rotationDegrees != 0f) {
-                val rotatedBitmap = getRotatedBitmap(bitmap)
-                rotatedBitmap?.let { rotated ->
-                    val tempOriginal = originalBitmap
-                    originalBitmap = rotated
-                    resetTransformWithCurrentBitmap()
+            if (rotationDegrees == 0f) {
+                return internalGetCroppedBitmap()
+            }
+
+            val savedScaleFactor = scaleFactor
+            val savedTranslateX = translateX
+            val savedTranslateY = translateY
+            val savedRotation = rotationDegrees
+            val savedMinScale = minScale
+            val savedMaxScale = maxScale
+
+            try {
+                val isSwapped = (rotationDegrees % 180 != 0f)
+                
+                if (isSwapped) {
+                    return getCroppedBitmapWithSwappedDimensions(bitmap)
+                } else {
+                    val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
+                    originalBitmap = rotatedBitmap
+                    rotationDegrees = 0f
+                    updateMatrix()
                     val result = internalGetCroppedBitmap()
-                    originalBitmap = tempOriginal
-                    resetTransform()
                     return result
                 }
+            } finally {
+                originalBitmap = bitmap
+                scaleFactor = savedScaleFactor
+                translateX = savedTranslateX
+                translateY = savedTranslateY
+                rotationDegrees = savedRotation
+                minScale = savedMinScale
+                maxScale = savedMaxScale
+                updateMatrix()
             }
-            return internalGetCroppedBitmap()
         }
         return null
+    }
+
+    private fun getCroppedBitmapWithSwappedDimensions(bitmap: Bitmap): Bitmap? {
+        val originalW = bitmap.width.toFloat()
+        val originalH = bitmap.height.toFloat()
+        
+        val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
+        val rotatedW = rotatedBitmap.width.toFloat()
+        val rotatedH = rotatedBitmap.height.toFloat()
+        
+        val viewWidth = width.toFloat()
+        val viewHeight = height.toFloat()
+        
+        val savedScaleFactor = scaleFactor
+        val savedTranslateX = translateX
+        val savedTranslateY = translateY
+        val savedRotation = rotationDegrees
+        
+        try {
+            originalBitmap = rotatedBitmap
+            rotationDegrees = 0f
+            
+            val originalDisplayWidth = originalW * savedScaleFactor
+            val originalDisplayHeight = originalH * savedScaleFactor
+            
+            val isRotated90 = (savedRotation % 360 == 90f || savedRotation % 360 == -270f)
+            val isRotated270 = (savedRotation % 360 == 270f || savedRotation % 360 == -90f)
+            
+            val newScale: Float
+            val newTranslateX: Float
+            val newTranslateY: Float
+            
+            if (isRotated90 || isRotated270) {
+                newScale = savedScaleFactor
+                
+                val originalCenterX = savedTranslateX + originalDisplayWidth / 2
+                val originalCenterY = savedTranslateY + originalDisplayHeight / 2
+                
+                val rotatedDisplayWidth = rotatedW * newScale
+                val rotatedDisplayHeight = rotatedH * newScale
+                
+                newTranslateX = originalCenterX - rotatedDisplayWidth / 2
+                newTranslateY = originalCenterY - rotatedDisplayHeight / 2
+            } else {
+                newScale = savedScaleFactor
+                newTranslateX = savedTranslateX
+                newTranslateY = savedTranslateY
+            }
+            
+            scaleFactor = newScale
+            translateX = newTranslateX
+            translateY = newTranslateY
+            
+            minScale = min(viewWidth / rotatedW, viewHeight / rotatedH)
+            maxScale = minScale * 10
+            
+            updateMatrix()
+            updateCropFrame()
+            
+            return internalGetCroppedBitmap()
+        } finally {
+            originalBitmap = bitmap
+            scaleFactor = savedScaleFactor
+            translateX = savedTranslateX
+            translateY = savedTranslateY
+            rotationDegrees = savedRotation
+            updateMatrix()
+        }
     }
 
     private fun internalGetCroppedBitmap(): Bitmap? {
@@ -633,36 +722,6 @@ class CropImageView @JvmOverloads constructor(
         } catch (e: Exception) {
             e.printStackTrace()
             null
-        }
-    }
-
-    private fun resetTransformWithCurrentBitmap() {
-        originalBitmap?.let { bitmap ->
-            scaleFactor = 1.0f
-            translateX = 0.0f
-            translateY = 0.0f
-            rotationDegrees = 0.0f
-
-            val viewWidth = width.toFloat()
-            val viewHeight = height.toFloat()
-
-            if (viewWidth > 0 && viewHeight > 0 && bitmap.width > 0 && bitmap.height > 0) {
-                val bitmapWidth = bitmap.width.toFloat()
-                val bitmapHeight = bitmap.height.toFloat()
-
-                val scaleX = viewWidth / bitmapWidth
-                val scaleY = viewHeight / bitmapHeight
-                scaleFactor = min(scaleX, scaleY)
-
-                minScale = scaleFactor
-                maxScale = scaleFactor * 10
-
-                translateX = (viewWidth - bitmapWidth * scaleFactor) / 2
-                translateY = (viewHeight - bitmapHeight * scaleFactor) / 2
-            }
-
-            updateMatrix()
-            updateCropFrame()
         }
     }
 
