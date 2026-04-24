@@ -11,3 +11,5 @@ id textView
 layout activity_main
 string app_name
 style Theme.HelloAndroid
+xml backup_rules
+xml data_extraction_rules

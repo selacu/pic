@@ -958,6 +958,7 @@ com.example.helloandroid:macro/m3_comp_extended_fab_primary_container_color = 0x
 com.example.helloandroid:macro/m3_comp_elevated_card_container_shape = 0x7f0c002c
 com.example.helloandroid:styleable/ActionBarLayout = 0x7f100001
 com.example.helloandroid:macro/m3_comp_dialog_supporting_text_type = 0x7f0c0028
+com.example.helloandroid:xml/data_extraction_rules = 0x7f110001
 com.example.helloandroid:macro/m3_comp_dialog_headline_type = 0x7f0c0026
 com.example.helloandroid:macro/m3_comp_dialog_container_color = 0x7f0c0023
 com.example.helloandroid:style/Widget.Material3.MaterialCalendar.DayOfWeekLabel = 0x7f0f0396
@@ -3746,6 +3747,7 @@ com.example.helloandroid:macro/m3_comp_filled_icon_button_toggle_selected_icon_c
 com.example.helloandroid:attr/textAppearanceSmallPopupMenu = 0x7f03044a
 com.example.helloandroid:style/Base.V24.Theme.Material3.Light.Dialog = 0x7f0f00b4
 com.example.helloandroid:attr/subheaderTextAppearance = 0x7f0303fa
+com.example.helloandroid:xml/backup_rules = 0x7f110000
 com.example.helloandroid:attr/clockNumberTextColor = 0x7f0300de
 com.example.helloandroid:attr/subheaderInsetEnd = 0x7f0303f8
 com.example.helloandroid:style/Base.Widget.AppCompat.SearchView.ActionBar = 0x7f0f00f3
