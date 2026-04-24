@@ -2995,6 +2995,7 @@ drawable ic_call_answer_video
 drawable ic_call_answer_video_low
 drawable ic_call_decline
 drawable ic_call_decline_low
+drawable ic_check
 drawable ic_clear_black_24
 drawable ic_clock_black_24dp
 drawable ic_keyboard_black_24dp
@@ -3007,6 +3008,7 @@ drawable ic_mtrl_checked_circle
 drawable ic_mtrl_chip_checked_black
 drawable ic_mtrl_chip_checked_circle
 drawable ic_mtrl_chip_close_circle
+drawable ic_placeholder
 drawable ic_search_black_24
 drawable m3_avd_hide_password
 drawable m3_avd_show_password
@@ -3182,8 +3184,10 @@ id bounceBoth
 id bounceEnd
 id bounceStart
 id btnCamera
+id btnCancel
 id btnCrop
 id btnGallery
+id btnRetake
 id btnSave
 id buttonContainer
 id buttonPanel
@@ -3221,6 +3225,7 @@ id coordinator
 id cos
 id counterclockwise
 id cradle
+id cropButtonRow
 id cropImageView
 id currentState
 id custom
@@ -3271,6 +3276,7 @@ id enterAlwaysCollapsed
 id exitUntilCollapsed
 id expand_activities_button
 id expanded_menu
+id fabConfirm
 id fade
 id fill
 id fill_horizontal
@@ -3317,6 +3323,8 @@ id invisible
 id inward
 id italic
 id item_touch_helper_previous_elevation
+id ivPlaceholder
+id ivPreview
 id jumpToEnd
 id jumpToStart
 id labeled
@@ -3442,6 +3450,7 @@ id pin
 id position
 id postLayout
 id pressed
+id previewButtonRow
 id progress_circular
 id progress_horizontal
 id radio

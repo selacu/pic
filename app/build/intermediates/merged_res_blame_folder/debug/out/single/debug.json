@@ -12,6 +12,10 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\mipmap-mdpi\\ic_launcher_round.xml"
     },
     {
+        "merged": "com.example.helloandroid.app-merged_res-31:/drawable_ic_check.xml.flat",
+        "source": "com.example.helloandroid.app-main-33:/drawable/ic_check.xml"
+    },
+    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\mipmap-xhdpi_ic_launcher_round.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\mipmap-xhdpi\\ic_launcher_round.xml"
     },
@@ -70,6 +74,10 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\layout_activity_main.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\layout\\activity_main.xml"
+    },
+    {
+        "merged": "com.example.helloandroid.app-merged_res-31:/drawable_ic_placeholder.xml.flat",
+        "source": "com.example.helloandroid.app-main-33:/drawable/ic_placeholder.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\xml_data_extraction_rules.xml.flat",

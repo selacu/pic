@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.ListPopupWindow
 import android.widget.Toast
@@ -31,6 +32,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var currentPhotoPath: String = ""
     private var currentBitmap: Bitmap? = null
+    private var croppedBitmap: Bitmap? = null
     private var aspectRatioIndex = 0
     private val aspectRatios = listOf(
         "自由" to Pair(0, 0),
@@ -93,9 +95,24 @@ class MainActivity : AppCompatActivity() {
             showAspectRatioMenu()
         }
 
+        binding.btnCancel.setOnClickListener {
+            showPlaceholderMode()
+        }
+
+        binding.fabConfirm.setOnClickListener {
+            confirmCrop()
+        }
+
+        binding.btnRetake.setOnClickListener {
+            showCropMode()
+        }
+
         binding.btnSave.setOnClickListener {
             saveCroppedImage()
         }
+
+        // 初始显示占位图
+        showPlaceholderMode()
     }
 
     private fun checkAndRequestPermissions() {
@@ -167,6 +184,7 @@ class MainActivity : AppCompatActivity() {
             bitmap?.let {
                 currentBitmap = it
                 binding.cropImageView.setImageBitmap(it)
+                showCropMode()
                 Toast.makeText(this, "图片加载成功", Toast.LENGTH_SHORT).show()
             } ?: run {
                 Toast.makeText(this, "图片加载失败", Toast.LENGTH_SHORT).show()
@@ -175,6 +193,35 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, "图片加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
             e.printStackTrace()
         }
+    }
+
+    private fun showPlaceholderMode() {
+        binding.ivPlaceholder.visibility = View.VISIBLE
+        binding.cropImageView.visibility = View.GONE
+        binding.ivPreview.visibility = View.GONE
+        binding.fabConfirm.visibility = View.GONE
+        binding.cropButtonRow.visibility = View.GONE
+        binding.previewButtonRow.visibility = View.GONE
+        currentBitmap = null
+        croppedBitmap = null
+    }
+
+    private fun showCropMode() {
+        binding.ivPlaceholder.visibility = View.GONE
+        binding.cropImageView.visibility = View.VISIBLE
+        binding.ivPreview.visibility = View.GONE
+        binding.fabConfirm.visibility = View.VISIBLE
+        binding.cropButtonRow.visibility = View.VISIBLE
+        binding.previewButtonRow.visibility = View.GONE
+    }
+
+    private fun showPreviewMode() {
+        binding.ivPlaceholder.visibility = View.GONE
+        binding.cropImageView.visibility = View.GONE
+        binding.ivPreview.visibility = View.VISIBLE
+        binding.fabConfirm.visibility = View.GONE
+        binding.cropButtonRow.visibility = View.GONE
+        binding.previewButtonRow.visibility = View.VISIBLE
     }
 
     private fun showAspectRatioMenu() {
@@ -202,16 +249,27 @@ class MainActivity : AppCompatActivity() {
         popup.show()
     }
 
-    private fun saveCroppedImage() {
+    private fun confirmCrop() {
         currentBitmap?.let {
-            val croppedBitmap = binding.cropImageView.getCroppedBitmap()
-            if (croppedBitmap != null) {
-                saveBitmapToGallery(croppedBitmap)
+            val cropped = binding.cropImageView.getCroppedBitmap()
+            if (cropped != null) {
+                croppedBitmap = cropped
+                binding.ivPreview.setImageBitmap(cropped)
+                showPreviewMode()
+                Toast.makeText(this, "裁剪确认完成", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "裁剪失败，请确保裁剪区域有效", Toast.LENGTH_SHORT).show()
             }
         } ?: run {
             Toast.makeText(this, "请先选择一张图片", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveCroppedImage() {
+        croppedBitmap?.let {
+            saveBitmapToGallery(it)
+        } ?: run {
+            Toast.makeText(this, "请先确认裁剪", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -247,6 +305,7 @@ class MainActivity : AppCompatActivity() {
 
                     Toast.makeText(this, "图片已保存到相册", Toast.LENGTH_SHORT).show()
                     notifyGallery(imageUri)
+                    showPlaceholderMode()
                 } catch (e: Exception) {
                     Toast.makeText(this, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
                     e.printStackTrace()
@@ -272,6 +331,7 @@ class MainActivity : AppCompatActivity() {
                 notifyGallery(uri)
 
                 Toast.makeText(this, "图片已保存到相册", Toast.LENGTH_SHORT).show()
+                showPlaceholderMode()
             } catch (e: Exception) {
                 Toast.makeText(this, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
                 e.printStackTrace()

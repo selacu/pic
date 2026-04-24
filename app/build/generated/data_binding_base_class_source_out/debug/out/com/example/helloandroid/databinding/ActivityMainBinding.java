@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +14,7 @@ import androidx.viewbinding.ViewBinding;
 import androidx.viewbinding.ViewBindings;
 import com.example.helloandroid.CropImageView;
 import com.example.helloandroid.R;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.lang.NullPointerException;
 import java.lang.Override;
 import java.lang.String;
@@ -25,10 +27,16 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnCamera;
 
   @NonNull
+  public final Button btnCancel;
+
+  @NonNull
   public final Button btnCrop;
 
   @NonNull
   public final Button btnGallery;
+
+  @NonNull
+  public final Button btnRetake;
 
   @NonNull
   public final Button btnSave;
@@ -37,18 +45,43 @@ public final class ActivityMainBinding implements ViewBinding {
   public final LinearLayout buttonContainer;
 
   @NonNull
+  public final LinearLayout cropButtonRow;
+
+  @NonNull
   public final CropImageView cropImageView;
 
+  @NonNull
+  public final FloatingActionButton fabConfirm;
+
+  @NonNull
+  public final ImageView ivPlaceholder;
+
+  @NonNull
+  public final ImageView ivPreview;
+
+  @NonNull
+  public final LinearLayout previewButtonRow;
+
   private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
-      @NonNull Button btnCrop, @NonNull Button btnGallery, @NonNull Button btnSave,
-      @NonNull LinearLayout buttonContainer, @NonNull CropImageView cropImageView) {
+      @NonNull Button btnCancel, @NonNull Button btnCrop, @NonNull Button btnGallery,
+      @NonNull Button btnRetake, @NonNull Button btnSave, @NonNull LinearLayout buttonContainer,
+      @NonNull LinearLayout cropButtonRow, @NonNull CropImageView cropImageView,
+      @NonNull FloatingActionButton fabConfirm, @NonNull ImageView ivPlaceholder,
+      @NonNull ImageView ivPreview, @NonNull LinearLayout previewButtonRow) {
     this.rootView = rootView;
     this.btnCamera = btnCamera;
+    this.btnCancel = btnCancel;
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
+    this.btnRetake = btnRetake;
     this.btnSave = btnSave;
     this.buttonContainer = buttonContainer;
+    this.cropButtonRow = cropButtonRow;
     this.cropImageView = cropImageView;
+    this.fabConfirm = fabConfirm;
+    this.ivPlaceholder = ivPlaceholder;
+    this.ivPreview = ivPreview;
+    this.previewButtonRow = previewButtonRow;
   }
 
   @Override
@@ -84,6 +117,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnCancel;
+      Button btnCancel = ViewBindings.findChildViewById(rootView, id);
+      if (btnCancel == null) {
+        break missingId;
+      }
+
       id = R.id.btnCrop;
       Button btnCrop = ViewBindings.findChildViewById(rootView, id);
       if (btnCrop == null) {
@@ -93,6 +132,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnGallery;
       Button btnGallery = ViewBindings.findChildViewById(rootView, id);
       if (btnGallery == null) {
+        break missingId;
+      }
+
+      id = R.id.btnRetake;
+      Button btnRetake = ViewBindings.findChildViewById(rootView, id);
+      if (btnRetake == null) {
         break missingId;
       }
 
@@ -108,14 +153,45 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.cropButtonRow;
+      LinearLayout cropButtonRow = ViewBindings.findChildViewById(rootView, id);
+      if (cropButtonRow == null) {
+        break missingId;
+      }
+
       id = R.id.cropImageView;
       CropImageView cropImageView = ViewBindings.findChildViewById(rootView, id);
       if (cropImageView == null) {
         break missingId;
       }
 
-      return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCrop, btnGallery,
-          btnSave, buttonContainer, cropImageView);
+      id = R.id.fabConfirm;
+      FloatingActionButton fabConfirm = ViewBindings.findChildViewById(rootView, id);
+      if (fabConfirm == null) {
+        break missingId;
+      }
+
+      id = R.id.ivPlaceholder;
+      ImageView ivPlaceholder = ViewBindings.findChildViewById(rootView, id);
+      if (ivPlaceholder == null) {
+        break missingId;
+      }
+
+      id = R.id.ivPreview;
+      ImageView ivPreview = ViewBindings.findChildViewById(rootView, id);
+      if (ivPreview == null) {
+        break missingId;
+      }
+
+      id = R.id.previewButtonRow;
+      LinearLayout previewButtonRow = ViewBindings.findChildViewById(rootView, id);
+      if (previewButtonRow == null) {
+        break missingId;
+      }
+
+      return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnCrop,
+          btnGallery, btnRetake, btnSave, buttonContainer, cropButtonRow, cropImageView, fabConfirm,
+          ivPlaceholder, ivPreview, previewButtonRow);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
