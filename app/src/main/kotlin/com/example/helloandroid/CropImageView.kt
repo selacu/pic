@@ -315,14 +315,22 @@ class CropImageView @JvmOverloads constructor(
                     touchMode = TOUCH_MODE_CROP
                     lastTouchX = x
                     lastTouchY = y
-                } else if (isPointInCropFrame(x, y)) {
-                    touchMode = TOUCH_MODE_DRAG
-                    isDraggingFrame = true
-                    lastTouchX = x
-                    lastTouchY = y
                 } else {
-                    touchMode = TOUCH_MODE_DRAG
-                    isDraggingFrame = false
+                    val isImageZoomed = scaleFactor > minScale * 1.01f
+                    
+                    if (isImageZoomed) {
+                        touchMode = TOUCH_MODE_DRAG
+                        isDraggingFrame = false
+                    } else {
+                        if (isPointInCropFrame(x, y)) {
+                            touchMode = TOUCH_MODE_DRAG
+                            isDraggingFrame = true
+                        } else {
+                            touchMode = TOUCH_MODE_DRAG
+                            isDraggingFrame = false
+                        }
+                    }
+                    
                     lastTouchX = x
                     lastTouchY = y
                     activePointerId = pointerId
