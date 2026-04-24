@@ -3185,6 +3185,7 @@ id btnCamera
 id btnCrop
 id btnGallery
 id btnSave
+id buttonContainer
 id buttonPanel
 id cache_measures
 id callMeasure
@@ -3326,7 +3327,6 @@ id legacy
 id line1
 id line3
 id linear
-id linearLayout
 id listMode
 id list_item
 id m3_side_sheet

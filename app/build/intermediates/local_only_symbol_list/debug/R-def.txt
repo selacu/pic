@@ -13,8 +13,8 @@ id btnCamera
 id btnCrop
 id btnGallery
 id btnSave
+id buttonContainer
 id cropImageView
-id linearLayout
 layout activity_main
 mipmap ic_launcher
 mipmap ic_launcher_round

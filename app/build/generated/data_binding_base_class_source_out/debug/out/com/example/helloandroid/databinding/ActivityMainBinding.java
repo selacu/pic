@@ -34,21 +34,21 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnSave;
 
   @NonNull
-  public final CropImageView cropImageView;
+  public final LinearLayout buttonContainer;
 
   @NonNull
-  public final LinearLayout linearLayout;
+  public final CropImageView cropImageView;
 
   private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
       @NonNull Button btnCrop, @NonNull Button btnGallery, @NonNull Button btnSave,
-      @NonNull CropImageView cropImageView, @NonNull LinearLayout linearLayout) {
+      @NonNull LinearLayout buttonContainer, @NonNull CropImageView cropImageView) {
     this.rootView = rootView;
     this.btnCamera = btnCamera;
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
     this.btnSave = btnSave;
+    this.buttonContainer = buttonContainer;
     this.cropImageView = cropImageView;
-    this.linearLayout = linearLayout;
   }
 
   @Override
@@ -102,20 +102,20 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.buttonContainer;
+      LinearLayout buttonContainer = ViewBindings.findChildViewById(rootView, id);
+      if (buttonContainer == null) {
+        break missingId;
+      }
+
       id = R.id.cropImageView;
       CropImageView cropImageView = ViewBindings.findChildViewById(rootView, id);
       if (cropImageView == null) {
         break missingId;
       }
 
-      id = R.id.linearLayout;
-      LinearLayout linearLayout = ViewBindings.findChildViewById(rootView, id);
-      if (linearLayout == null) {
-        break missingId;
-      }
-
       return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCrop, btnGallery,
-          btnSave, cropImageView, linearLayout);
+          btnSave, buttonContainer, cropImageView);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
