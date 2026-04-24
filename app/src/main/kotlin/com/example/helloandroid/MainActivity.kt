@@ -1,14 +1,18 @@
 package com.example.helloandroid
 
 import android.Manifest
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.widget.ArrayAdapter
+import android.widget.ListPopupWindow
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -17,6 +21,7 @@ import androidx.core.content.FileProvider
 import com.example.helloandroid.databinding.ActivityMainBinding
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,6 +30,16 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var currentPhotoPath: String = ""
+    private var currentBitmap: Bitmap? = null
+    private var aspectRatioIndex = 0
+    private val aspectRatios = listOf(
+        "自由" to Pair(0, 0),
+        "1:1" to Pair(1, 1),
+        "3:4" to Pair(3, 4),
+        "4:3" to Pair(4, 3),
+        "9:16" to Pair(9, 16),
+        "16:9" to Pair(16, 9)
+    )
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -39,7 +54,7 @@ class MainActivity : AppCompatActivity() {
     private val galleryLauncher =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             uri?.let {
-                displayImage(it)
+                loadImage(it)
             }
         }
 
@@ -50,7 +65,7 @@ class MainActivity : AppCompatActivity() {
                 val photoFile = File(currentPhotoPath)
                 if (photoFile.exists()) {
                     val imageUri = Uri.fromFile(photoFile)
-                    displayImage(imageUri)
+                    loadImage(imageUri)
                 }
             } else {
                 Toast.makeText(this, "拍照失败", Toast.LENGTH_SHORT).show()
@@ -73,6 +88,14 @@ class MainActivity : AppCompatActivity() {
         binding.btnCamera.setOnClickListener {
             openCamera()
         }
+
+        binding.btnCrop.setOnClickListener {
+            showAspectRatioMenu()
+        }
+
+        binding.btnSave.setOnClickListener {
+            saveCroppedImage()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -86,10 +109,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 检查存储权限（对于 Android 10+ 可能需要不同的处理方式）
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            != PackageManager.PERMISSION_GRANTED
-        ) {
-            permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                permissions.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            }
         }
 
         if (permissions.isNotEmpty()) {
@@ -132,25 +157,131 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun displayImage(uri: Uri) {
+    private fun loadImage(uri: Uri) {
         try {
-            // 尝试直接设置 URI
-            binding.ivSelectedImage.setImageURI(uri)
+            // 尝试使用 Bitmap 方式加载
+            val inputStream = contentResolver.openInputStream(uri)
+            val bitmap: Bitmap? = BitmapFactory.decodeStream(inputStream)
+            inputStream?.close()
 
-            // 如果设置失败，尝试使用 Bitmap 方式
-            if (binding.ivSelectedImage.drawable == null) {
-                val inputStream = contentResolver.openInputStream(uri)
-                val bitmap: Bitmap? = BitmapFactory.decodeStream(inputStream)
-                inputStream?.close()
-                bitmap?.let {
-                    binding.ivSelectedImage.setImageBitmap(it)
-                }
+            bitmap?.let {
+                currentBitmap = it
+                binding.cropImageView.setImageBitmap(it)
+                Toast.makeText(this, "图片加载成功", Toast.LENGTH_SHORT).show()
+            } ?: run {
+                Toast.makeText(this, "图片加载失败", Toast.LENGTH_SHORT).show()
             }
-
-            Toast.makeText(this, "图片加载成功", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "图片加载失败: ${e.message}", Toast.LENGTH_SHORT).show()
             e.printStackTrace()
         }
+    }
+
+    private fun showAspectRatioMenu() {
+        val popup = ListPopupWindow(this)
+        val adapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_list_item_1,
+            aspectRatios.map { it.first }
+        )
+        popup.setAdapter(adapter)
+        popup.anchorView = binding.btnCrop
+        popup.setDropDownGravity(android.view.Gravity.TOP)
+        popup.setOnItemClickListener { _, _, position, _ ->
+            aspectRatioIndex = position
+            val (label, ratio) = aspectRatios[position]
+            if (ratio.first == 0 && ratio.second == 0) {
+                binding.cropImageView.setFixedAspectRatio(false)
+            } else {
+                binding.cropImageView.setAspectRatio(ratio.first, ratio.second)
+                binding.cropImageView.setFixedAspectRatio(true)
+            }
+            Toast.makeText(this, "已选择比例: $label", Toast.LENGTH_SHORT).show()
+            popup.dismiss()
+        }
+        popup.show()
+    }
+
+    private fun saveCroppedImage() {
+        currentBitmap?.let {
+            val croppedBitmap = binding.cropImageView.getCroppedBitmap()
+            if (croppedBitmap != null) {
+                saveBitmapToGallery(croppedBitmap)
+            } else {
+                Toast.makeText(this, "裁剪失败，请确保裁剪区域有效", Toast.LENGTH_SHORT).show()
+            }
+        } ?: run {
+            Toast.makeText(this, "请先选择一张图片", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun saveBitmapToGallery(bitmap: Bitmap) {
+        val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+        val displayName = "CROP_$timeStamp"
+        val mimeType = "image/jpeg"
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            // Android 10+ 使用 MediaStore API
+            val contentValues = ContentValues().apply {
+                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+                put(MediaStore.Images.Media.MIME_TYPE, mimeType)
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES)
+                put(MediaStore.Images.Media.IS_PENDING, 1)
+            }
+
+            val uri = contentResolver.insert(
+                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                contentValues
+            )
+
+            uri?.let { imageUri ->
+                try {
+                    val outputStream: OutputStream? = contentResolver.openOutputStream(imageUri)
+                    outputStream?.use {
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, it)
+                    }
+
+                    contentValues.clear()
+                    contentValues.put(MediaStore.Images.Media.IS_PENDING, 0)
+                    contentResolver.update(imageUri, contentValues, null, null)
+
+                    Toast.makeText(this, "图片已保存到相册", Toast.LENGTH_SHORT).show()
+                    notifyGallery(imageUri)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                    e.printStackTrace()
+                }
+            } ?: run {
+                Toast.makeText(this, "保存失败，无法创建文件", Toast.LENGTH_SHORT).show()
+            }
+        } else {
+            // Android 9 及以下版本
+            try {
+                val storageDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
+                if (!storageDir.exists()) {
+                    storageDir.mkdirs()
+                }
+
+                val imageFile = File(storageDir, "$displayName.jpg")
+                val outputStream = imageFile.outputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
+                outputStream.close()
+
+                // 通知相册更新
+                val uri = Uri.fromFile(imageFile)
+                notifyGallery(uri)
+
+                Toast.makeText(this, "图片已保存到相册", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "保存失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                e.printStackTrace()
+            }
+        }
+    }
+
+    private fun notifyGallery(uri: Uri) {
+        val mediaScanIntent = Intent(Intent.ACTION_MEDIA_SCANNER_SCAN_FILE)
+        mediaScanIntent.data = uri
+        sendBroadcast(mediaScanIntent)
     }
 }

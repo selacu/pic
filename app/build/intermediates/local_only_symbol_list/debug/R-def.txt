@@ -10,8 +10,10 @@ color white
 drawable ic_launcher_background
 drawable ic_launcher_foreground
 id btnCamera
+id btnCrop
 id btnGallery
-id ivSelectedImage
+id btnSave
+id cropImageView
 id linearLayout
 layout activity_main
 mipmap ic_launcher

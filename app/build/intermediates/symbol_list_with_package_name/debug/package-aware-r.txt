@@ -3182,7 +3182,9 @@ id bounceBoth
 id bounceEnd
 id bounceStart
 id btnCamera
+id btnCrop
 id btnGallery
+id btnSave
 id buttonPanel
 id cache_measures
 id callMeasure
@@ -3218,6 +3220,7 @@ id coordinator
 id cos
 id counterclockwise
 id cradle
+id cropImageView
 id currentState
 id custom
 id customPanel
@@ -3313,7 +3316,6 @@ id invisible
 id inward
 id italic
 id item_touch_helper_previous_elevation
-id ivSelectedImage
 id jumpToEnd
 id jumpToStart
 id labeled

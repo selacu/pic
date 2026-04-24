@@ -32,10 +32,6 @@
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\drawable\\ic_launcher_background.xml"
     },
     {
-        "merged": "com.example.helloandroid.app-merged_res-31:/xml_file_paths.xml.flat",
-        "source": "com.example.helloandroid.app-main-33:/xml/file_paths.xml"
-    },
-    {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\drawable_ic_launcher_foreground.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\drawable\\ic_launcher_foreground.xml"
     },
@@ -46,6 +42,10 @@
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\mipmap-xxxhdpi_ic_launcher_round.xml.flat",
         "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\mipmap-xxxhdpi\\ic_launcher_round.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\xml_file_paths.xml.flat",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\xml\\file_paths.xml"
     },
     {
         "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-merged_res-31:\\mipmap-xhdpi_ic_launcher.xml.flat",
