@@ -118,6 +118,10 @@ class MainActivity : AppCompatActivity() {
             confirmCrop()
         }
         
+        binding.fabConfirm.setOnClickListener {
+            confirmCrop()
+        }
+        
         binding.btnSubOption1.setOnClickListener {
             handleSubOptionClick(1)
         }
@@ -266,6 +270,8 @@ class MainActivity : AppCompatActivity() {
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
+        binding.fabConfirm.visibility = View.VISIBLE
+        binding.btnConfirm.visibility = View.GONE
     }
     
     private fun hideAllSubPanels() {
