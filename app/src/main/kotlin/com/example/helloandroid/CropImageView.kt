@@ -103,13 +103,18 @@ class CropImageView @JvmOverloads constructor(
     private val colorAdjustmentMatrix = ColorMatrix()
     
     private var eraserSize: Float = DEFAULT_ERASER_SIZE
-    private val eraserPaths = mutableListOf<Path>()
-    private val eraserPointsList = mutableListOf<List<Float>>()
+    private val eraserStrokes = mutableListOf<EraserStroke>()
     private val eraserPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private var currentEraserPath: Path? = null
     private var currentEraserPoints: MutableList<Float>? = null
     private var lastEraserX: Float = 0f
     private var lastEraserY: Float = 0f
+    
+    private data class EraserStroke(
+        val path: Path,
+        val points: List<Float>,
+        val size: Float
+    )
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -434,8 +439,7 @@ class CropImageView @JvmOverloads constructor(
     }
     
     fun resetEraser() {
-        eraserPaths.clear()
-        eraserPointsList.clear()
+        eraserStrokes.clear()
         currentEraserPath = null
         currentEraserPoints = null
         invalidate()
@@ -443,7 +447,7 @@ class CropImageView @JvmOverloads constructor(
     
     fun getBitmapWithEraser(): Bitmap? {
         originalBitmap?.let { bitmap ->
-            if (eraserPaths.isEmpty()) {
+            if (eraserStrokes.isEmpty() && currentEraserPath == null) {
                 return bitmap
             }
             return applyEraserToBitmap(bitmap)
@@ -459,31 +463,51 @@ class CropImageView @JvmOverloads constructor(
         canvas.drawBitmap(bitmap, 0f, 0f, paint)
         
         val eraserPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        eraserPaint.style = Paint.Style.FILL
+        eraserPaint.style = Paint.Style.STROKE
+        eraserPaint.strokeCap = Paint.Cap.ROUND
+        eraserPaint.strokeJoin = Paint.Join.ROUND
         eraserPaint.color = 0xFFFFFFFF.toInt()
         eraserPaint.isAntiAlias = true
         
         val imageWidth = bitmap.width.toFloat()
         val imageHeight = bitmap.height.toFloat()
         
-        for (i in eraserPaths.indices) {
-            val path = eraserPaths[i]
-            val points = eraserPointsList[i]
+        val displayWidth = width.toFloat()
+        val displayHeight = height.toFloat()
+        
+        val scaleX = imageWidth / (displayWidth / scaleFactor)
+        val scaleY = imageHeight / (displayHeight / scaleFactor)
+        val scale = min(scaleX, scaleY)
+        
+        val offsetX = (displayWidth - imageWidth / scaleFactor * scale) / 2
+        val offsetY = (displayHeight - imageHeight / scaleFactor * scale) / 2
+        
+        for (stroke in eraserStrokes) {
+            val transformedPath = Path()
             
-            val scaleX = imageWidth / (width.toFloat() / scaleFactor)
-            val scaleY = imageHeight / (height.toFloat() / scaleFactor)
+            val matrix = Matrix()
+            matrix.postTranslate(-offsetX, -offsetY)
+            matrix.postScale(1f / scale, 1f / scale)
+            matrix.postScale(scaleFactor, scaleFactor)
             
-            val eraserSizeInImage = eraserSize * min(scaleX, scaleY)
+            stroke.path.transform(matrix, transformedPath)
             
-            for (j in points.indices step 2) {
-                val x = points[j]
-                val y = points[j + 1]
-                
-                val imageX = x / scaleFactor
-                val imageY = y / scaleFactor
-                
-                canvas.drawCircle(imageX, imageY, eraserSizeInImage, eraserPaint)
-            }
+            eraserPaint.strokeWidth = stroke.size * scaleFactor * scale
+            canvas.drawPath(transformedPath, eraserPaint)
+        }
+        
+        currentEraserPath?.let { path ->
+            val transformedPath = Path()
+            
+            val matrix = Matrix()
+            matrix.postTranslate(-offsetX, -offsetY)
+            matrix.postScale(1f / scale, 1f / scale)
+            matrix.postScale(scaleFactor, scaleFactor)
+            
+            path.transform(matrix, transformedPath)
+            
+            eraserPaint.strokeWidth = eraserSize * scaleFactor * scale
+            canvas.drawPath(transformedPath, eraserPaint)
         }
         
         return result
@@ -691,19 +715,23 @@ class CropImageView @JvmOverloads constructor(
     }
     
     private fun drawEraserPaths(canvas: Canvas) {
-        for (path in eraserPaths) {
-            drawEraserPath(canvas, path)
+        for (stroke in eraserStrokes) {
+            drawEraserStroke(canvas, stroke)
         }
         
         currentEraserPath?.let { path ->
-            drawEraserPath(canvas, path)
+            drawEraserPath(canvas, path, eraserSize)
         }
     }
     
-    private fun drawEraserPath(canvas: Canvas, path: Path) {
+    private fun drawEraserStroke(canvas: Canvas, stroke: EraserStroke) {
+        drawEraserPath(canvas, stroke.path, stroke.size)
+    }
+    
+    private fun drawEraserPath(canvas: Canvas, path: Path, size: Float) {
         val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         pathPaint.style = Paint.Style.STROKE
-        pathPaint.strokeWidth = eraserSize * 2
+        pathPaint.strokeWidth = size * 2
         pathPaint.strokeCap = Paint.Cap.ROUND
         pathPaint.strokeJoin = Paint.Join.ROUND
         pathPaint.color = 0xFFFFFFFF.toInt()
@@ -844,10 +872,9 @@ class CropImageView @JvmOverloads constructor(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (touchMode == TOUCH_MODE_ERASER) {
                     currentEraserPath?.let { path ->
-                        eraserPaths.add(path)
-                    }
-                    currentEraserPoints?.let { points ->
-                        eraserPointsList.add(points)
+                        currentEraserPoints?.let { points ->
+                            eraserStrokes.add(EraserStroke(path, points, eraserSize))
+                        }
                     }
                     currentEraserPath = null
                     currentEraserPoints = null
