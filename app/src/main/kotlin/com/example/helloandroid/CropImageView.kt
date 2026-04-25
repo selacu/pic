@@ -116,6 +116,22 @@ class CropImageView @JvmOverloads constructor(
         val size: Float
     )
     
+    private var drawSize: Float = DEFAULT_DRAW_SIZE
+    private var drawColor: Int = DEFAULT_DRAW_COLOR
+    private val drawStrokes = mutableListOf<DrawStroke>()
+    private val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var currentDrawPath: Path? = null
+    private var currentDrawPoints: MutableList<Float>? = null
+    private var lastDrawX: Float = 0f
+    private var lastDrawY: Float = 0f
+    
+    private data class DrawStroke(
+        val path: Path,
+        val points: List<Float>,
+        val size: Float,
+        val color: Int
+    )
+    
     private data class TextBox(
         var x: Float = 0f,
         var y: Float = 0f,
@@ -168,6 +184,7 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_ERASER = 6
         const val OPERATION_MODE_TEXT = 7
         const val OPERATION_MODE_FILTER = 8
+        const val OPERATION_MODE_DRAW = 9
         
         const val FILTER_NONE = 0
         const val FILTER_GAUSSIAN_BLUR = 1
@@ -194,8 +211,14 @@ class CropImageView @JvmOverloads constructor(
         const val MAX_ERASER_SIZE = 100f
         const val DEFAULT_ERASER_SIZE = 20f
         
+        const val MIN_DRAW_SIZE = 5f
+        const val MAX_DRAW_SIZE = 100f
+        const val DEFAULT_DRAW_SIZE = 20f
+        const val DEFAULT_DRAW_COLOR = 0xFFFF0000.toInt()
+        
         private const val TOUCH_MODE_ERASER = 6
         private const val TOUCH_MODE_TEXT = 7
+        private const val TOUCH_MODE_DRAW = 8
         
         const val FONT_STYLE_NORMAL = 0
         const val FONT_STYLE_BOLD = 1
@@ -514,6 +537,41 @@ class CropImageView @JvmOverloads constructor(
         return null
     }
     
+    fun setDrawSize(size: Float) {
+        drawSize = size.coerceIn(MIN_DRAW_SIZE, MAX_DRAW_SIZE)
+        invalidate()
+    }
+    
+    fun getDrawSize(): Float {
+        return drawSize
+    }
+    
+    fun setDrawColor(color: Int) {
+        drawColor = color
+        invalidate()
+    }
+    
+    fun getDrawColor(): Int {
+        return drawColor
+    }
+    
+    fun resetDraw() {
+        drawStrokes.clear()
+        currentDrawPath = null
+        currentDrawPoints = null
+        invalidate()
+    }
+    
+    fun getBitmapWithDraw(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (drawStrokes.isEmpty()) {
+                return bitmap
+            }
+            return applyDrawToBitmap(bitmap)
+        }
+        return null
+    }
+    
     fun createTextBox() {
         currentTextBox = TextBox(
             x = width / 2f,
@@ -660,6 +718,37 @@ class CropImageView @JvmOverloads constructor(
             
             eraserPaint.strokeWidth = if (averageScale > 0) eraserSize / averageScale else eraserSize
             canvas.drawPath(transformedPath, eraserPaint)
+        }
+        
+        return result
+    }
+    
+    private fun applyDrawToBitmap(bitmap: Bitmap): Bitmap {
+        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+        
+        val drawPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        drawPaint.style = Paint.Style.STROKE
+        drawPaint.strokeCap = Paint.Cap.ROUND
+        drawPaint.strokeJoin = Paint.Join.ROUND
+        drawPaint.isAntiAlias = true
+        
+        val scaleValues = FloatArray(9)
+        displayMatrix.getValues(scaleValues)
+        val scaleX = scaleValues[Matrix.MSCALE_X]
+        val scaleY = scaleValues[Matrix.MSCALE_Y]
+        val averageScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2
+        
+        for (stroke in drawStrokes) {
+            val transformedPath = Path()
+            stroke.path.transform(inverseMatrix, transformedPath)
+            
+            drawPaint.strokeWidth = if (averageScale > 0) stroke.size / averageScale else stroke.size
+            drawPaint.color = stroke.color
+            canvas.drawPath(transformedPath, drawPaint)
         }
         
         return result
@@ -869,6 +958,10 @@ class CropImageView @JvmOverloads constructor(
                 OPERATION_MODE_FILTER -> {
                     drawFilteredBitmap(canvas, bitmap)
                 }
+                OPERATION_MODE_DRAW -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    drawDrawPaths(canvas)
+                }
             }
         }
         
@@ -910,6 +1003,16 @@ class CropImageView @JvmOverloads constructor(
         
         currentEraserPath?.let { path ->
             drawEraserPath(canvas, path, eraserSize)
+        }
+    }
+    
+    private fun drawDrawPaths(canvas: Canvas) {
+        for (stroke in drawStrokes) {
+            drawDrawStroke(canvas, stroke)
+        }
+        
+        currentDrawPath?.let { path ->
+            drawDrawPath(canvas, path, drawSize, drawColor)
         }
     }
     
@@ -1017,6 +1120,21 @@ class CropImageView @JvmOverloads constructor(
         canvas.drawPath(path, pathPaint)
     }
     
+    private fun drawDrawStroke(canvas: Canvas, stroke: DrawStroke) {
+        drawDrawPath(canvas, stroke.path, stroke.size, stroke.color)
+    }
+    
+    private fun drawDrawPath(canvas: Canvas, path: Path, size: Float, color: Int) {
+        val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        pathPaint.style = Paint.Style.STROKE
+        pathPaint.strokeWidth = size
+        pathPaint.strokeCap = Paint.Cap.ROUND
+        pathPaint.strokeJoin = Paint.Join.ROUND
+        pathPaint.color = color
+        
+        canvas.drawPath(path, pathPaint)
+    }
+    
     private fun drawPerspectiveHandles(canvas: Canvas) {
         val path = Path()
         path.moveTo(transformedImageCorners[0], transformedImageCorners[1])
@@ -1107,6 +1225,9 @@ class CropImageView @JvmOverloads constructor(
             OPERATION_MODE_TEXT -> {
                 return handleTextModeTouch(event)
             }
+            OPERATION_MODE_DRAW -> {
+                return handleDrawModeTouch(event)
+            }
             else -> {
                 return handleAllModeTouch(event)
             }
@@ -1159,6 +1280,52 @@ class CropImageView @JvmOverloads constructor(
                     }
                     currentEraserPath = null
                     currentEraserPoints = null
+                }
+                resetTouchState()
+            }
+        }
+
+        return true
+    }
+    
+    private fun handleDrawModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val x = event.x
+        val y = event.y
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                touchMode = TOUCH_MODE_DRAW
+                currentDrawPath = Path()
+                currentDrawPoints = mutableListOf()
+                currentDrawPath?.moveTo(x, y)
+                currentDrawPoints?.add(x)
+                currentDrawPoints?.add(y)
+                lastDrawX = x
+                lastDrawY = y
+                invalidate()
+            }
+            
+            MotionEvent.ACTION_MOVE -> {
+                if (touchMode == TOUCH_MODE_DRAW) {
+                    currentDrawPath?.lineTo(x, y)
+                    currentDrawPoints?.add(x)
+                    currentDrawPoints?.add(y)
+                    lastDrawX = x
+                    lastDrawY = y
+                    invalidate()
+                }
+            }
+            
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (touchMode == TOUCH_MODE_DRAW) {
+                    currentDrawPath?.let { path ->
+                        currentDrawPoints?.let { points ->
+                            drawStrokes.add(DrawStroke(path, points, drawSize, drawColor))
+                        }
+                    }
+                    currentDrawPath = null
+                    currentDrawPoints = null
                 }
                 resetTouchState()
             }

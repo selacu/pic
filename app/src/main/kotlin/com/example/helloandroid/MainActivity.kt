@@ -59,6 +59,7 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_ERASER = 6
         private const val MODE_TEXT = 7
         private const val MODE_FILTER = 8
+        private const val MODE_DRAW = 9
         
         private const val COLOR_SUB_MODE_NONE = 0
         private const val COLOR_SUB_MODE_SATURATION = 1
@@ -156,6 +157,10 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnFilter.setOnClickListener {
             switchMode(MODE_FILTER)
+        }
+        
+        binding.btnDraw.setOnClickListener {
+            switchMode(MODE_DRAW)
         }
         
         binding.btnFilterGaussianBlur.setOnClickListener {
@@ -344,6 +349,27 @@ class MainActivity : AppCompatActivity() {
             binding.cropImageView.confirmTextEdit()
             resetToCropMode()
         }
+        
+        binding.seekBarDrawSize.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val drawSize = if (progress < 5) 5 else progress
+                binding.tvDrawSizeValue.text = drawSize.toString()
+                binding.cropImageView.setDrawSize(drawSize.toFloat())
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnDrawCancel.setOnClickListener {
+            binding.cropImageView.resetDraw()
+            resetToCropMode()
+        }
+        
+        binding.btnDrawConfirm.setOnClickListener {
+            confirmCrop()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -466,6 +492,11 @@ class MainActivity : AppCompatActivity() {
                 binding.cropImageView.resetPerspective()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_FILTER)
             }
+            MODE_DRAW -> {
+                showDrawSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_DRAW)
+            }
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
@@ -480,6 +511,7 @@ class MainActivity : AppCompatActivity() {
         binding.eraserPanel.visibility = View.GONE
         binding.textPanel.visibility = View.GONE
         binding.filterPanel.visibility = View.GONE
+        binding.drawPanel.visibility = View.GONE
     }
     
     private fun resetFilterButtonStyles() {
@@ -839,6 +871,45 @@ class MainActivity : AppCompatActivity() {
         binding.tvEraserSizeValue.text = currentEraserSize.toString()
     }
     
+    private fun showDrawSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.drawPanel.visibility = View.VISIBLE
+        
+        val currentDrawSize = binding.cropImageView.getDrawSize().toInt()
+        binding.seekBarDrawSize.progress = currentDrawSize
+        binding.tvDrawSizeValue.text = currentDrawSize.toString()
+        
+        setupColorSelector()
+    }
+    
+    private fun setupColorSelector() {
+        val colorViews = listOf(
+            binding.colorRed,
+            binding.colorOrange,
+            binding.colorYellow,
+            binding.colorGreen,
+            binding.colorBlue,
+            binding.colorPurple,
+            binding.colorBlack,
+            binding.colorWhite
+        )
+        
+        for (colorView in colorViews) {
+            colorView.setOnClickListener {
+                val colorTag = it.tag as String
+                val color = android.graphics.Color.parseColor(colorTag)
+                binding.cropImageView.setDrawColor(color)
+                
+                for (view in colorViews) {
+                    view.alpha = 0.5f
+                }
+                it.alpha = 1.0f
+            }
+        }
+        
+        colorViews[0].alpha = 1.0f
+    }
+    
     private fun showTextSubOptions() {
         binding.buttonOptionScrollView.visibility = View.GONE
         binding.textPanel.visibility = View.VISIBLE
@@ -1043,6 +1114,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnPerspective.visibility = View.VISIBLE
         binding.btnText.visibility = View.VISIBLE
         binding.btnFilter.visibility = View.VISIBLE
+        binding.btnDraw.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
         binding.fabConfirm.visibility = View.GONE
@@ -1098,6 +1170,9 @@ class MainActivity : AppCompatActivity() {
                 MODE_FILTER -> {
                     binding.cropImageView.getBitmapWithFilter()
                 }
+                MODE_DRAW -> {
+                    binding.cropImageView.getBitmapWithDraw()
+                }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
                 }
@@ -1116,6 +1191,8 @@ class MainActivity : AppCompatActivity() {
                     binding.cropImageView.resetEraser()
                 } else if (currentMode == MODE_FILTER) {
                     binding.cropImageView.resetFilter()
+                } else if (currentMode == MODE_DRAW) {
+                    binding.cropImageView.resetDraw()
                 }
                 
                 showCropMode()
