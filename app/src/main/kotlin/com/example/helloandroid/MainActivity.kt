@@ -45,6 +45,7 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_BRIGHTNESS = 3
         private const val MODE_PERSPECTIVE = 4
         private const val MODE_COLOR = 5
+        private const val MODE_ERASER = 6
         
         private const val COLOR_SUB_MODE_NONE = 0
         private const val COLOR_SUB_MODE_SATURATION = 1
@@ -115,6 +116,10 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnColor.setOnClickListener {
             switchMode(MODE_COLOR)
+        }
+        
+        binding.btnEraser.setOnClickListener {
+            switchMode(MODE_ERASER)
         }
         
         binding.btnPerspective.setOnClickListener {
@@ -232,6 +237,25 @@ class MainActivity : AppCompatActivity() {
             binding.tvGrayscaleValue.text = "0"
             Toast.makeText(this, "灰色已重置", Toast.LENGTH_SHORT).show()
         }
+        
+        binding.seekBarEraserSize.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val eraserSize = progress.toFloat()
+                binding.cropImageView.setEraserSize(eraserSize)
+                binding.tvEraserSizeValue.text = eraserSize.toInt().toString()
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnResetEraserSize.setOnClickListener {
+            binding.cropImageView.resetEraserSize()
+            binding.seekBarEraserSize.progress = 20
+            binding.tvEraserSizeValue.text = "20"
+            Toast.makeText(this, "笔触大小已重置", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -336,6 +360,11 @@ class MainActivity : AppCompatActivity() {
                 binding.cropImageView.resetPerspective()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_COLOR)
             }
+            MODE_ERASER -> {
+                showEraserSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_ERASER)
+            }
             MODE_PERSPECTIVE -> {
                 showPerspectiveSubOptions()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_PERSPECTIVE)
@@ -351,6 +380,7 @@ class MainActivity : AppCompatActivity() {
         binding.buttonOptionScrollView.visibility = View.VISIBLE
         binding.brightnessPanel.visibility = View.GONE
         binding.colorPanel.visibility = View.GONE
+        binding.eraserPanel.visibility = View.GONE
     }
     
     private fun resetSubOptionButtonStyles() {
@@ -429,6 +459,15 @@ class MainActivity : AppCompatActivity() {
         binding.btnSubOption1.visibility = View.VISIBLE
         binding.btnSubOption2.visibility = View.VISIBLE
         binding.btnSubOption3.visibility = View.VISIBLE
+    }
+    
+    private fun showEraserSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.eraserPanel.visibility = View.VISIBLE
+        
+        val currentEraserSize = binding.cropImageView.getEraserSize().toInt()
+        binding.seekBarEraserSize.progress = currentEraserSize
+        binding.tvEraserSizeValue.text = currentEraserSize.toString()
     }
     
     private fun handleSubOptionClick(optionIndex: Int) {
@@ -602,6 +641,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnRotate.visibility = View.VISIBLE
         binding.btnBrightness.visibility = View.VISIBLE
         binding.btnColor.visibility = View.VISIBLE
+        binding.btnEraser.visibility = View.VISIBLE
         binding.btnPerspective.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
@@ -648,6 +688,9 @@ class MainActivity : AppCompatActivity() {
                 MODE_COLOR -> {
                     binding.cropImageView.getBitmapWithColorAdjustments()
                 }
+                MODE_ERASER -> {
+                    binding.cropImageView.getBitmapWithEraser()
+                }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
                 }
@@ -662,6 +705,8 @@ class MainActivity : AppCompatActivity() {
                     binding.cropImageView.resetBrightness()
                 } else if (currentMode == MODE_COLOR) {
                     binding.cropImageView.resetColorAdjustments()
+                } else if (currentMode == MODE_ERASER) {
+                    binding.cropImageView.resetEraser()
                 }
                 
                 showCropMode()

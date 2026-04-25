@@ -101,6 +101,15 @@ class CropImageView @JvmOverloads constructor(
     
     private val colorAdjustmentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val colorAdjustmentMatrix = ColorMatrix()
+    
+    private var eraserSize: Float = DEFAULT_ERASER_SIZE
+    private val eraserPaths = mutableListOf<Path>()
+    private val eraserPointsList = mutableListOf<List<Float>>()
+    private val eraserPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private var currentEraserPath: Path? = null
+    private var currentEraserPoints: MutableList<Float>? = null
+    private var lastEraserX: Float = 0f
+    private var lastEraserY: Float = 0f
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -123,6 +132,7 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_PERSPECTIVE = 3
         const val OPERATION_MODE_BRIGHTNESS = 4
         const val OPERATION_MODE_COLOR = 5
+        const val OPERATION_MODE_ERASER = 6
         
         const val MIN_BRIGHTNESS = -100f
         const val MAX_BRIGHTNESS = 100f
@@ -139,6 +149,12 @@ class CropImageView @JvmOverloads constructor(
         const val MIN_GRAYSCALE = 0f
         const val MAX_GRAYSCALE = 100f
         const val DEFAULT_GRAYSCALE = 0f
+        
+        const val MIN_ERASER_SIZE = 5f
+        const val MAX_ERASER_SIZE = 100f
+        const val DEFAULT_ERASER_SIZE = 20f
+        
+        private const val TOUCH_MODE_ERASER = 6
     }
 
     init {
@@ -161,6 +177,10 @@ class CropImageView @JvmOverloads constructor(
         perspectiveLinePaint.style = Paint.Style.STROKE
         perspectiveLinePaint.color = 0xFFFF6B6B.toInt()
         perspectiveLinePaint.strokeWidth = 2f
+        
+        eraserPaint.style = Paint.Style.FILL
+        eraserPaint.color = 0xFFFFFFFF.toInt()
+        eraserPaint.isAntiAlias = true
     }
 
     fun setImageBitmap(bitmap: Bitmap?) {
@@ -399,6 +419,76 @@ class CropImageView @JvmOverloads constructor(
         invalidate()
     }
     
+    fun setEraserSize(size: Float) {
+        eraserSize = size.coerceIn(MIN_ERASER_SIZE, MAX_ERASER_SIZE)
+        invalidate()
+    }
+    
+    fun getEraserSize(): Float {
+        return eraserSize
+    }
+    
+    fun resetEraserSize() {
+        eraserSize = DEFAULT_ERASER_SIZE
+        invalidate()
+    }
+    
+    fun resetEraser() {
+        eraserPaths.clear()
+        eraserPointsList.clear()
+        currentEraserPath = null
+        currentEraserPoints = null
+        invalidate()
+    }
+    
+    fun getBitmapWithEraser(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (eraserPaths.isEmpty()) {
+                return bitmap
+            }
+            return applyEraserToBitmap(bitmap)
+        }
+        return null
+    }
+    
+    private fun applyEraserToBitmap(bitmap: Bitmap): Bitmap {
+        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+        
+        val eraserPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        eraserPaint.style = Paint.Style.FILL
+        eraserPaint.color = 0xFFFFFFFF.toInt()
+        eraserPaint.isAntiAlias = true
+        
+        val imageWidth = bitmap.width.toFloat()
+        val imageHeight = bitmap.height.toFloat()
+        
+        for (i in eraserPaths.indices) {
+            val path = eraserPaths[i]
+            val points = eraserPointsList[i]
+            
+            val scaleX = imageWidth / (width.toFloat() / scaleFactor)
+            val scaleY = imageHeight / (height.toFloat() / scaleFactor)
+            
+            val eraserSizeInImage = eraserSize * min(scaleX, scaleY)
+            
+            for (j in points.indices step 2) {
+                val x = points[j]
+                val y = points[j + 1]
+                
+                val imageX = x / scaleFactor
+                val imageY = y / scaleFactor
+                
+                canvas.drawCircle(imageX, imageY, eraserSizeInImage, eraserPaint)
+            }
+        }
+        
+        return result
+    }
+    
     private fun updateBrightnessMatrix() {
         brightnessMatrix.reset()
         if (brightness != 0f) {
@@ -592,8 +682,33 @@ class CropImageView @JvmOverloads constructor(
                 OPERATION_MODE_COLOR -> {
                     canvas.drawBitmap(bitmap, displayMatrix, getColorAdjustmentPaint())
                 }
+                OPERATION_MODE_ERASER -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    drawEraserPaths(canvas)
+                }
             }
         }
+    }
+    
+    private fun drawEraserPaths(canvas: Canvas) {
+        for (path in eraserPaths) {
+            drawEraserPath(canvas, path)
+        }
+        
+        currentEraserPath?.let { path ->
+            drawEraserPath(canvas, path)
+        }
+    }
+    
+    private fun drawEraserPath(canvas: Canvas, path: Path) {
+        val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        pathPaint.style = Paint.Style.STROKE
+        pathPaint.strokeWidth = eraserSize * 2
+        pathPaint.strokeCap = Paint.Cap.ROUND
+        pathPaint.strokeJoin = Paint.Join.ROUND
+        pathPaint.color = 0xFFFFFFFF.toInt()
+        
+        canvas.drawPath(path, pathPaint)
     }
     
     private fun drawPerspectiveHandles(canvas: Canvas) {
@@ -680,6 +795,9 @@ class CropImageView @JvmOverloads constructor(
             OPERATION_MODE_COLOR -> {
                 return handleColorModeTouch(event)
             }
+            OPERATION_MODE_ERASER -> {
+                return handleEraserModeTouch(event)
+            }
             else -> {
                 return handleAllModeTouch(event)
             }
@@ -692,6 +810,53 @@ class CropImageView @JvmOverloads constructor(
     
     private fun handleColorModeTouch(event: MotionEvent): Boolean {
         return false
+    }
+    
+    private fun handleEraserModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val x = event.x
+        val y = event.y
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                touchMode = TOUCH_MODE_ERASER
+                currentEraserPath = Path()
+                currentEraserPoints = mutableListOf()
+                currentEraserPath?.moveTo(x, y)
+                currentEraserPoints?.add(x)
+                currentEraserPoints?.add(y)
+                lastEraserX = x
+                lastEraserY = y
+                invalidate()
+            }
+            
+            MotionEvent.ACTION_MOVE -> {
+                if (touchMode == TOUCH_MODE_ERASER) {
+                    currentEraserPath?.lineTo(x, y)
+                    currentEraserPoints?.add(x)
+                    currentEraserPoints?.add(y)
+                    lastEraserX = x
+                    lastEraserY = y
+                    invalidate()
+                }
+            }
+            
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (touchMode == TOUCH_MODE_ERASER) {
+                    currentEraserPath?.let { path ->
+                        eraserPaths.add(path)
+                    }
+                    currentEraserPoints?.let { points ->
+                        eraserPointsList.add(points)
+                    }
+                    currentEraserPath = null
+                    currentEraserPoints = null
+                }
+                resetTouchState()
+            }
+        }
+
+        return true
     }
     
     private fun handleAllModeTouch(event: MotionEvent): Boolean {

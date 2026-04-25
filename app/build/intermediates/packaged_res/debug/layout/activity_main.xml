@@ -335,6 +335,56 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/eraserPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvEraserSizeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="笔触大小:"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tvEraserSizeValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="20"
+                    android:textSize="16sp"
+                    android:layout_marginStart="8dp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seekBarEraserSize"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="100"
+                android:progress="20" />
+
+            <Button
+                android:id="@+id/btnResetEraserSize"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="重置笔触大小"
+                android:layout_gravity="center"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
     <LinearLayout
@@ -417,6 +467,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="颜色"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
+
+                <Button
+                    android:id="@+id/btnEraser"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="消除笔"
                     android:layout_marginEnd="4dp"
                     android:visibility="gone"
                     android:minWidth="80dp" />

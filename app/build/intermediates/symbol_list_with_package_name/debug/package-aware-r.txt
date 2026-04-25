@@ -3193,9 +3193,11 @@ id btnCancel
 id btnColor
 id btnConfirm
 id btnCrop
+id btnEraser
 id btnGallery
 id btnPerspective
 id btnResetBrightness
+id btnResetEraserSize
 id btnResetGrayscale
 id btnResetSaturation
 id btnResetWarmth
@@ -3290,6 +3292,7 @@ id end
 id endToStart
 id enterAlways
 id enterAlwaysCollapsed
+id eraserPanel
 id exitUntilCollapsed
 id expand_activities_button
 id expanded_menu
@@ -3504,6 +3507,7 @@ id search_plate
 id search_src_text
 id search_voice_btn
 id seekBarBrightness
+id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
 id seekBarWarmth
@@ -3598,6 +3602,8 @@ id transition_transform
 id triangle
 id tvBrightnessLabel
 id tvBrightnessValue
+id tvEraserSizeLabel
+id tvEraserSizeValue
 id tvGrayscaleLabel
 id tvGrayscaleValue
 id tvSaturationLabel
