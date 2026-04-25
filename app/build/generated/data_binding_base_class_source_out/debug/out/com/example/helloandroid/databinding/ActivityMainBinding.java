@@ -5,8 +5,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -22,6 +25,12 @@ import java.lang.String;
 public final class ActivityMainBinding implements ViewBinding {
   @NonNull
   private final ConstraintLayout rootView;
+
+  @NonNull
+  public final LinearLayout brightnessPanel;
+
+  @NonNull
+  public final Button btnBrightness;
 
   @NonNull
   public final Button btnCamera;
@@ -40,6 +49,9 @@ public final class ActivityMainBinding implements ViewBinding {
 
   @NonNull
   public final Button btnPerspective;
+
+  @NonNull
+  public final Button btnResetBrightness;
 
   @NonNull
   public final Button btnRotate;
@@ -63,6 +75,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnSubOption5;
 
   @NonNull
+  public final HorizontalScrollView buttonOptionScrollView;
+
+  @NonNull
   public final CropImageView cropImageView;
 
   @NonNull
@@ -78,26 +93,43 @@ public final class ActivityMainBinding implements ViewBinding {
   public final LinearLayout navBar;
 
   @NonNull
+  public final SeekBar seekBarBrightness;
+
+  @NonNull
   public final LinearLayout subOptionContainer;
 
   @NonNull
   public final LinearLayout subOptionPanel;
 
-  private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
-      @NonNull Button btnCancel, @NonNull Button btnConfirm, @NonNull Button btnCrop,
-      @NonNull Button btnGallery, @NonNull Button btnPerspective, @NonNull Button btnRotate,
-      @NonNull Button btnSave, @NonNull Button btnSubOption1, @NonNull Button btnSubOption2,
-      @NonNull Button btnSubOption3, @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
-      @NonNull CropImageView cropImageView, @NonNull FloatingActionButton fabConfirm,
-      @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
-      @NonNull LinearLayout subOptionContainer, @NonNull LinearLayout subOptionPanel) {
+  @NonNull
+  public final TextView tvBrightnessLabel;
+
+  @NonNull
+  public final TextView tvBrightnessValue;
+
+  private ActivityMainBinding(@NonNull ConstraintLayout rootView,
+      @NonNull LinearLayout brightnessPanel, @NonNull Button btnBrightness,
+      @NonNull Button btnCamera, @NonNull Button btnCancel, @NonNull Button btnConfirm,
+      @NonNull Button btnCrop, @NonNull Button btnGallery, @NonNull Button btnPerspective,
+      @NonNull Button btnResetBrightness, @NonNull Button btnRotate, @NonNull Button btnSave,
+      @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
+      @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
+      @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull CropImageView cropImageView,
+      @NonNull FloatingActionButton fabConfirm, @NonNull ImageView ivPlaceholder,
+      @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
+      @NonNull SeekBar seekBarBrightness, @NonNull LinearLayout subOptionContainer,
+      @NonNull LinearLayout subOptionPanel, @NonNull TextView tvBrightnessLabel,
+      @NonNull TextView tvBrightnessValue) {
     this.rootView = rootView;
+    this.brightnessPanel = brightnessPanel;
+    this.btnBrightness = btnBrightness;
     this.btnCamera = btnCamera;
     this.btnCancel = btnCancel;
     this.btnConfirm = btnConfirm;
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
     this.btnPerspective = btnPerspective;
+    this.btnResetBrightness = btnResetBrightness;
     this.btnRotate = btnRotate;
     this.btnSave = btnSave;
     this.btnSubOption1 = btnSubOption1;
@@ -105,13 +137,17 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnSubOption3 = btnSubOption3;
     this.btnSubOption4 = btnSubOption4;
     this.btnSubOption5 = btnSubOption5;
+    this.buttonOptionScrollView = buttonOptionScrollView;
     this.cropImageView = cropImageView;
     this.fabConfirm = fabConfirm;
     this.ivPlaceholder = ivPlaceholder;
     this.ivPreview = ivPreview;
     this.navBar = navBar;
+    this.seekBarBrightness = seekBarBrightness;
     this.subOptionContainer = subOptionContainer;
     this.subOptionPanel = subOptionPanel;
+    this.tvBrightnessLabel = tvBrightnessLabel;
+    this.tvBrightnessValue = tvBrightnessValue;
   }
 
   @Override
@@ -141,6 +177,18 @@ public final class ActivityMainBinding implements ViewBinding {
     // This is done to optimize the compiled bytecode for size and performance.
     int id;
     missingId: {
+      id = R.id.brightnessPanel;
+      LinearLayout brightnessPanel = ViewBindings.findChildViewById(rootView, id);
+      if (brightnessPanel == null) {
+        break missingId;
+      }
+
+      id = R.id.btnBrightness;
+      Button btnBrightness = ViewBindings.findChildViewById(rootView, id);
+      if (btnBrightness == null) {
+        break missingId;
+      }
+
       id = R.id.btnCamera;
       Button btnCamera = ViewBindings.findChildViewById(rootView, id);
       if (btnCamera == null) {
@@ -174,6 +222,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnPerspective;
       Button btnPerspective = ViewBindings.findChildViewById(rootView, id);
       if (btnPerspective == null) {
+        break missingId;
+      }
+
+      id = R.id.btnResetBrightness;
+      Button btnResetBrightness = ViewBindings.findChildViewById(rootView, id);
+      if (btnResetBrightness == null) {
         break missingId;
       }
 
@@ -219,6 +273,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.buttonOptionScrollView;
+      HorizontalScrollView buttonOptionScrollView = ViewBindings.findChildViewById(rootView, id);
+      if (buttonOptionScrollView == null) {
+        break missingId;
+      }
+
       id = R.id.cropImageView;
       CropImageView cropImageView = ViewBindings.findChildViewById(rootView, id);
       if (cropImageView == null) {
@@ -249,6 +309,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.seekBarBrightness;
+      SeekBar seekBarBrightness = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarBrightness == null) {
+        break missingId;
+      }
+
       id = R.id.subOptionContainer;
       LinearLayout subOptionContainer = ViewBindings.findChildViewById(rootView, id);
       if (subOptionContainer == null) {
@@ -261,10 +327,24 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
-      return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnConfirm,
-          btnCrop, btnGallery, btnPerspective, btnRotate, btnSave, btnSubOption1, btnSubOption2,
-          btnSubOption3, btnSubOption4, btnSubOption5, cropImageView, fabConfirm, ivPlaceholder,
-          ivPreview, navBar, subOptionContainer, subOptionPanel);
+      id = R.id.tvBrightnessLabel;
+      TextView tvBrightnessLabel = ViewBindings.findChildViewById(rootView, id);
+      if (tvBrightnessLabel == null) {
+        break missingId;
+      }
+
+      id = R.id.tvBrightnessValue;
+      TextView tvBrightnessValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvBrightnessValue == null) {
+        break missingId;
+      }
+
+      return new ActivityMainBinding((ConstraintLayout) rootView, brightnessPanel, btnBrightness,
+          btnCamera, btnCancel, btnConfirm, btnCrop, btnGallery, btnPerspective, btnResetBrightness,
+          btnRotate, btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4,
+          btnSubOption5, buttonOptionScrollView, cropImageView, fabConfirm, ivPlaceholder,
+          ivPreview, navBar, seekBarBrightness, subOptionContainer, subOptionPanel,
+          tvBrightnessLabel, tvBrightnessValue);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

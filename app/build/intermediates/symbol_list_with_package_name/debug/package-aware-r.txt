@@ -3186,12 +3186,15 @@ id bounce
 id bounceBoth
 id bounceEnd
 id bounceStart
+id brightnessPanel
+id btnBrightness
 id btnCamera
 id btnCancel
 id btnConfirm
 id btnCrop
 id btnGallery
 id btnPerspective
+id btnResetBrightness
 id btnRotate
 id btnSave
 id btnSubOption1
@@ -3199,6 +3202,7 @@ id btnSubOption2
 id btnSubOption3
 id btnSubOption4
 id btnSubOption5
+id buttonOptionScrollView
 id buttonPanel
 id cache_measures
 id callMeasure
@@ -3492,6 +3496,7 @@ id search_mag_icon
 id search_plate
 id search_src_text
 id search_voice_btn
+id seekBarBrightness
 id select_dialog_listview
 id selected
 id selection_type
@@ -3581,6 +3586,8 @@ id transition_position
 id transition_scene_layoutid_cache
 id transition_transform
 id triangle
+id tvBrightnessLabel
+id tvBrightnessValue
 id unchecked
 id uniform
 id unlabeled

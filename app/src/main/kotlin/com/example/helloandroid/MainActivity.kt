@@ -41,7 +41,8 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_NONE = 0
         private const val MODE_CROP = 1
         private const val MODE_ROTATE = 2
-        private const val MODE_PERSPECTIVE = 3
+        private const val MODE_BRIGHTNESS = 3
+        private const val MODE_PERSPECTIVE = 4
     }
 
     private val requestPermissionLauncher =
@@ -101,6 +102,10 @@ class MainActivity : AppCompatActivity() {
             switchMode(MODE_ROTATE)
         }
         
+        binding.btnBrightness.setOnClickListener {
+            switchMode(MODE_BRIGHTNESS)
+        }
+        
         binding.btnPerspective.setOnClickListener {
             switchMode(MODE_PERSPECTIVE)
         }
@@ -135,6 +140,25 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnSave.setOnClickListener {
             saveCurrentImage()
+        }
+        
+        binding.seekBarBrightness.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val brightness = (progress - 100).toFloat()
+                binding.cropImageView.setBrightness(brightness)
+                binding.tvBrightnessValue.text = brightness.toInt().toString()
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnResetBrightness.setOnClickListener {
+            binding.cropImageView.resetBrightness()
+            binding.seekBarBrightness.progress = 100
+            binding.tvBrightnessValue.text = "0"
+            Toast.makeText(this, "亮度已重置", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -217,6 +241,7 @@ class MainActivity : AppCompatActivity() {
         activeSubOptionButton = null
         
         resetSubOptionButtonStyles()
+        hideAllSubPanels()
         
         when (newMode) {
             MODE_CROP -> {
@@ -229,6 +254,11 @@ class MainActivity : AppCompatActivity() {
                 binding.cropImageView.resetPerspective()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_ROTATE)
             }
+            MODE_BRIGHTNESS -> {
+                showBrightnessSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_BRIGHTNESS)
+            }
             MODE_PERSPECTIVE -> {
                 showPerspectiveSubOptions()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_PERSPECTIVE)
@@ -236,6 +266,11 @@ class MainActivity : AppCompatActivity() {
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
+    }
+    
+    private fun hideAllSubPanels() {
+        binding.buttonOptionScrollView.visibility = View.VISIBLE
+        binding.brightnessPanel.visibility = View.GONE
     }
     
     private fun resetSubOptionButtonStyles() {
@@ -285,6 +320,15 @@ class MainActivity : AppCompatActivity() {
         binding.btnSubOption3.visibility = View.VISIBLE
         binding.btnSubOption4.visibility = View.VISIBLE
         binding.btnSubOption5.visibility = View.VISIBLE
+    }
+    
+    private fun showBrightnessSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.brightnessPanel.visibility = View.VISIBLE
+        
+        val currentBrightness = binding.cropImageView.getBrightness().toInt()
+        binding.seekBarBrightness.progress = currentBrightness + 100
+        binding.tvBrightnessValue.text = currentBrightness.toString()
     }
     
     private fun handleSubOptionClick(optionIndex: Int) {
@@ -395,6 +439,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCamera.visibility = View.VISIBLE
         binding.btnCrop.visibility = View.GONE
         binding.btnRotate.visibility = View.GONE
+        binding.btnBrightness.visibility = View.GONE
         binding.btnPerspective.visibility = View.GONE
         binding.btnCancel.visibility = View.GONE
         binding.btnConfirm.visibility = View.GONE
@@ -416,6 +461,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCamera.visibility = View.GONE
         binding.btnCrop.visibility = View.VISIBLE
         binding.btnRotate.visibility = View.VISIBLE
+        binding.btnBrightness.visibility = View.VISIBLE
         binding.btnPerspective.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
@@ -443,6 +489,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCamera.visibility = View.VISIBLE
         binding.btnCrop.visibility = View.GONE
         binding.btnRotate.visibility = View.GONE
+        binding.btnBrightness.visibility = View.GONE
         binding.btnPerspective.visibility = View.GONE
         binding.btnCancel.visibility = View.GONE
         binding.btnConfirm.visibility = View.GONE

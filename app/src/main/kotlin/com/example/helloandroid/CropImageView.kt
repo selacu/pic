@@ -3,6 +3,8 @@ package com.example.helloandroid
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
@@ -83,6 +85,10 @@ class CropImageView @JvmOverloads constructor(
     private val perspectiveLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     
     private var operationMode = OPERATION_MODE_ALL
+    
+    private var brightness: Float = 0f
+    private val brightnessPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val brightnessMatrix = ColorMatrix()
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -103,6 +109,11 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_CROP = 1
         const val OPERATION_MODE_ROTATE = 2
         const val OPERATION_MODE_PERSPECTIVE = 3
+        const val OPERATION_MODE_BRIGHTNESS = 4
+        
+        const val MIN_BRIGHTNESS = -100f
+        const val MAX_BRIGHTNESS = 100f
+        const val DEFAULT_BRIGHTNESS = 0f
     }
 
     init {
@@ -216,6 +227,36 @@ class CropImageView @JvmOverloads constructor(
     fun resetOperationMode() {
         operationMode = OPERATION_MODE_ALL
         invalidate()
+    }
+    
+    fun setBrightness(value: Float) {
+        brightness = value.coerceIn(MIN_BRIGHTNESS, MAX_BRIGHTNESS)
+        updateBrightnessMatrix()
+        invalidate()
+    }
+    
+    fun getBrightness(): Float {
+        return brightness
+    }
+    
+    fun resetBrightness() {
+        brightness = DEFAULT_BRIGHTNESS
+        updateBrightnessMatrix()
+        invalidate()
+    }
+    
+    private fun updateBrightnessMatrix() {
+        brightnessMatrix.reset()
+        if (brightness != 0f) {
+            val adjustedBrightness = brightness / 100f * 255f
+            brightnessMatrix.set(floatArrayOf(
+                1f, 0f, 0f, 0f, adjustedBrightness,
+                0f, 1f, 0f, 0f, adjustedBrightness,
+                0f, 0f, 1f, 0f, adjustedBrightness,
+                0f, 0f, 0f, 1f, 0f
+            ))
+        }
+        brightnessPaint.colorFilter = ColorMatrixColorFilter(brightnessMatrix)
     }
 
     private fun resetTransform() {
@@ -344,6 +385,10 @@ class CropImageView @JvmOverloads constructor(
         }
     }
 
+    private fun getDrawPaint(): Paint {
+        return if (brightness != 0f) brightnessPaint else paint
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
 
@@ -354,34 +399,37 @@ class CropImageView @JvmOverloads constructor(
                         val tempMatrix = Matrix()
                         tempMatrix.set(displayMatrix)
                         tempMatrix.postConcat(perspectiveMatrix)
-                        canvas.drawBitmap(bitmap, tempMatrix, paint)
+                        canvas.drawBitmap(bitmap, tempMatrix, getDrawPaint())
                         drawPerspectiveHandles(canvas)
                     } else {
-                        canvas.drawBitmap(bitmap, displayMatrix, paint)
+                        canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
                         drawCropOverlay(canvas)
                         drawCropFrame(canvas)
                         drawCorners(canvas)
                     }
                 }
                 OPERATION_MODE_CROP -> {
-                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
                     drawCropOverlay(canvas)
                     drawCropFrame(canvas)
                     drawCorners(canvas)
                 }
                 OPERATION_MODE_ROTATE -> {
-                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
                 }
                 OPERATION_MODE_PERSPECTIVE -> {
                     if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
                         val tempMatrix = Matrix()
                         tempMatrix.set(displayMatrix)
                         tempMatrix.postConcat(perspectiveMatrix)
-                        canvas.drawBitmap(bitmap, tempMatrix, paint)
+                        canvas.drawBitmap(bitmap, tempMatrix, getDrawPaint())
                         drawPerspectiveHandles(canvas)
                     } else {
-                        canvas.drawBitmap(bitmap, displayMatrix, paint)
+                        canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
                     }
+                }
+                OPERATION_MODE_BRIGHTNESS -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
                 }
             }
         }
@@ -465,10 +513,17 @@ class CropImageView @JvmOverloads constructor(
             OPERATION_MODE_PERSPECTIVE -> {
                 return handlePerspectiveModeTouch(event)
             }
+            OPERATION_MODE_BRIGHTNESS -> {
+                return handleBrightnessModeTouch(event)
+            }
             else -> {
                 return handleAllModeTouch(event)
             }
         }
+    }
+    
+    private fun handleBrightnessModeTouch(event: MotionEvent): Boolean {
+        return false
     }
     
     private fun handleAllModeTouch(event: MotionEvent): Boolean {
@@ -1297,10 +1352,34 @@ class CropImageView @JvmOverloads constructor(
             val height = min((srcRectF.bottom - srcRectF.top).toInt(), bitmap.height - top)
 
             if (width > 0 && height > 0) {
-                return Bitmap.createBitmap(bitmap, left, top, width, height)
+                val cropped = Bitmap.createBitmap(bitmap, left, top, width, height)
+                return applyBrightnessToBitmap(cropped)
             }
         }
         return null
+    }
+    
+    private fun applyBrightnessToBitmap(bitmap: Bitmap): Bitmap {
+        if (brightness == 0f) {
+            return bitmap
+        }
+        
+        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        
+        val adjustedBrightness = brightness / 100f * 255f
+        val colorMatrix = ColorMatrix(floatArrayOf(
+            1f, 0f, 0f, 0f, adjustedBrightness,
+            0f, 1f, 0f, 0f, adjustedBrightness,
+            0f, 0f, 1f, 0f, adjustedBrightness,
+            0f, 0f, 0f, 1f, 0f
+        ))
+        
+        paint.colorFilter = ColorMatrixColorFilter(colorMatrix)
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+        
+        return result
     }
 
     private fun getRotatedBitmap(bitmap: Bitmap): Bitmap? {

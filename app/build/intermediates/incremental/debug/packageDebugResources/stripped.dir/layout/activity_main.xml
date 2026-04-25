@@ -70,6 +70,7 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <HorizontalScrollView
+            android:id="@+id/buttonOptionScrollView"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none">
@@ -127,6 +128,56 @@
             </LinearLayout>
         </HorizontalScrollView>
 
+        <LinearLayout
+            android:id="@+id/brightnessPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginBottom="8dp">
+
+                <TextView
+                    android:id="@+id/tvBrightnessLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="亮度:"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tvBrightnessValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textSize="16sp"
+                    android:layout_marginStart="8dp"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seekBarBrightness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:max="200"
+                android:progress="100" />
+
+            <Button
+                android:id="@+id/btnResetBrightness"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="重置亮度"
+                android:layout_gravity="center"
+                android:layout_marginTop="8dp" />
+
+        </LinearLayout>
+
     </LinearLayout>
 
     <LinearLayout
@@ -145,86 +196,103 @@
             android:layout_height="1dp"
             android:background="@color/gray" />
 
-        <LinearLayout
+        <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center"
+            android:scrollbars="none"
             android:paddingTop="8dp"
             android:paddingBottom="8dp">
 
-            <Button
-                android:id="@+id/btnGallery"
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="相册"
-                android:layout_marginStart="4dp"
-                android:layout_marginEnd="4dp" />
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp">
 
-            <Button
-                android:id="@+id/btnCamera"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="拍照"
-                android:layout_marginEnd="4dp" />
+                <Button
+                    android:id="@+id/btnGallery"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="相册"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnCrop"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="剪裁"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnCamera"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="拍照"
+                    android:layout_marginEnd="4dp"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnRotate"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="旋转"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnCrop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="剪裁"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnPerspective"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="矫正"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnRotate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="旋转"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnCancel"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="取消"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnBrightness"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="亮度"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnConfirm"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="确认"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnPerspective"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="矫正"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
 
-            <Button
-                android:id="@+id/btnSave"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="保存"
-                android:layout_marginEnd="4dp"
-                android:visibility="gone" />
+                <Button
+                    android:id="@+id/btnCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="取消"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
 
-        </LinearLayout>
+                <Button
+                    android:id="@+id/btnConfirm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="确认"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
+
+                <Button
+                    android:id="@+id/btnSave"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="保存"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
+
+            </LinearLayout>
+        </HorizontalScrollView>
 
     </LinearLayout>
 
