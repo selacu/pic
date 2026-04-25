@@ -412,7 +412,7 @@ class MainActivity : AppCompatActivity() {
     }
     
     private fun showColorSubOptions() {
-        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.buttonOptionScrollView.visibility = View.VISIBLE
         binding.colorPanel.visibility = View.VISIBLE
         currentColorSubMode = COLOR_SUB_MODE_NONE
         
