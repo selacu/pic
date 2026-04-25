@@ -1138,35 +1138,92 @@ class CropImageView @JvmOverloads constructor(
                 return internalGetCroppedBitmap()
             }
 
+            val savedCropFrameRect = RectF(cropFrameRect)
             val savedScaleFactor = scaleFactor
             val savedTranslateX = translateX
             val savedTranslateY = translateY
             val savedRotation = rotationDegrees
             val savedMinScale = minScale
             val savedMaxScale = maxScale
+            val savedAspectRatioX = aspectRatioX
+            val savedAspectRatioY = aspectRatioY
+            val savedIsFixedAspectRatio = isFixedAspectRatio
 
             try {
-                val isSwapped = (rotationDegrees % 180 != 0f)
+                val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
                 
-                if (isSwapped) {
-                    return getCroppedBitmapWithSwappedDimensions(bitmap)
-                } else {
-                    val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
-                    originalBitmap = rotatedBitmap
-                    rotationDegrees = 0f
-                    updateMatrix()
-                    val result = internalGetCroppedBitmap()
-                    return result
+                originalBitmap = rotatedBitmap
+                rotationDegrees = 0f
+                
+                val viewWidth = width.toFloat()
+                val viewHeight = height.toFloat()
+                val bitmapWidth = rotatedBitmap.width.toFloat()
+                val bitmapHeight = rotatedBitmap.height.toFloat()
+                
+                if (viewWidth > 0 && viewHeight > 0 && bitmapWidth > 0 && bitmapHeight > 0) {
+                    val scaleX = viewWidth / bitmapWidth
+                    val scaleY = viewHeight / bitmapHeight
+                    scaleFactor = min(scaleX, scaleY)
+                    minScale = scaleFactor
+                    maxScale = scaleFactor * 10
+                    translateX = viewWidth / 2
+                    translateY = viewHeight / 2
                 }
+                
+                aspectRatioX = 1
+                aspectRatioY = 1
+                isFixedAspectRatio = false
+                
+                updateMatrix()
+                updateCropFrame()
+                
+                val cropMatrix = Matrix()
+                val targetWidth = savedCropFrameRect.width()
+                val targetHeight = savedCropFrameRect.height()
+                val targetCenterX = savedCropFrameRect.centerX()
+                val targetCenterY = savedCropFrameRect.centerY()
+                
+                val currentWidth = cropFrameRect.width()
+                val currentHeight = cropFrameRect.height()
+                val currentCenterX = cropFrameRect.centerX()
+                val currentCenterY = cropFrameRect.centerY()
+                
+                val scaleW = targetWidth / currentWidth
+                val scaleH = targetHeight / currentHeight
+                val scaleCrop = min(scaleW, scaleH)
+                
+                val newWidth = currentWidth * scaleCrop
+                val newHeight = currentHeight * scaleCrop
+                
+                cropFrameRect.left = targetCenterX - newWidth / 2
+                cropFrameRect.top = targetCenterY - newHeight / 2
+                cropFrameRect.right = targetCenterX + newWidth / 2
+                cropFrameRect.bottom = targetCenterY + newHeight / 2
+                
+                val margin = 40f
+                cropFrameRect.left = max(margin, cropFrameRect.left)
+                cropFrameRect.top = max(margin, cropFrameRect.top)
+                cropFrameRect.right = min(viewWidth - margin, cropFrameRect.right)
+                cropFrameRect.bottom = min(viewHeight - margin, cropFrameRect.bottom)
+                
+                updateCorners()
+                
+                val result = internalGetCroppedBitmap()
+                return result
             } finally {
                 originalBitmap = bitmap
+                cropFrameRect.set(savedCropFrameRect)
                 scaleFactor = savedScaleFactor
                 translateX = savedTranslateX
                 translateY = savedTranslateY
                 rotationDegrees = savedRotation
                 minScale = savedMinScale
                 maxScale = savedMaxScale
+                aspectRatioX = savedAspectRatioX
+                aspectRatioY = savedAspectRatioY
+                isFixedAspectRatio = savedIsFixedAspectRatio
                 updateMatrix()
+                updateCorners()
             }
         }
         return null
@@ -1227,47 +1284,6 @@ class CropImageView @JvmOverloads constructor(
             }
         }
         return null
-    }
-
-    private fun getCroppedBitmapWithSwappedDimensions(bitmap: Bitmap): Bitmap? {
-        val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
-        val rotatedW = rotatedBitmap.width.toFloat()
-        val rotatedH = rotatedBitmap.height.toFloat()
-        
-        val viewWidth = width.toFloat()
-        val viewHeight = height.toFloat()
-        
-        val savedScaleFactor = scaleFactor
-        val savedTranslateX = translateX
-        val savedTranslateY = translateY
-        val savedRotation = rotationDegrees
-        val savedMinScale = minScale
-        val savedMaxScale = maxScale
-        
-        try {
-            originalBitmap = rotatedBitmap
-            rotationDegrees = 0f
-            
-            scaleFactor = savedScaleFactor
-            translateX = savedTranslateX
-            translateY = savedTranslateY
-            
-            minScale = min(viewWidth / rotatedW, viewHeight / rotatedH)
-            maxScale = minScale * 10
-            
-            updateMatrix()
-            
-            return internalGetCroppedBitmap()
-        } finally {
-            originalBitmap = bitmap
-            scaleFactor = savedScaleFactor
-            translateX = savedTranslateX
-            translateY = savedTranslateY
-            rotationDegrees = savedRotation
-            minScale = savedMinScale
-            maxScale = savedMaxScale
-            updateMatrix()
-        }
     }
 
     private fun internalGetCroppedBitmap(): Bitmap? {
