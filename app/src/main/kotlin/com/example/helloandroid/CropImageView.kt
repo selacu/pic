@@ -138,6 +138,11 @@ class CropImageView @JvmOverloads constructor(
     private val textFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textConfirmPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    
+    private var currentFilter = FILTER_NONE
+    private var previewFilterBitmap: Bitmap? = null
+    private val filterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val vintageMatrix = ColorMatrix()
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -162,6 +167,12 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_COLOR = 5
         const val OPERATION_MODE_ERASER = 6
         const val OPERATION_MODE_TEXT = 7
+        const val OPERATION_MODE_FILTER = 8
+        
+        const val FILTER_NONE = 0
+        const val FILTER_GAUSSIAN_BLUR = 1
+        const val FILTER_VINTAGE = 2
+        const val FILTER_FISHEYE = 3
         
         const val MIN_BRIGHTNESS = -100f
         const val MAX_BRIGHTNESS = 100f
@@ -855,11 +866,40 @@ class CropImageView @JvmOverloads constructor(
                     canvas.drawBitmap(bitmap, displayMatrix, paint)
                     drawTextBoxes(canvas)
                 }
+                OPERATION_MODE_FILTER -> {
+                    drawFilteredBitmap(canvas, bitmap)
+                }
             }
         }
         
         if (operationMode != OPERATION_MODE_TEXT && confirmedTextBoxes.isNotEmpty()) {
             drawConfirmedTextBoxes(canvas)
+        }
+    }
+    
+    private fun drawFilteredBitmap(canvas: Canvas, bitmap: Bitmap) {
+        when (currentFilter) {
+            FILTER_GAUSSIAN_BLUR -> {
+                previewFilterBitmap?.let { filteredBitmap ->
+                    canvas.drawBitmap(filteredBitmap, displayMatrix, filterPaint)
+                } ?: run {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                }
+            }
+            FILTER_VINTAGE -> {
+                filterPaint.colorFilter = ColorMatrixColorFilter(vintageMatrix)
+                canvas.drawBitmap(bitmap, displayMatrix, filterPaint)
+            }
+            FILTER_FISHEYE -> {
+                previewFilterBitmap?.let { filteredBitmap ->
+                    canvas.drawBitmap(filteredBitmap, displayMatrix, filterPaint)
+                } ?: run {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                }
+            }
+            else -> {
+                canvas.drawBitmap(bitmap, displayMatrix, paint)
+            }
         }
     }
     
@@ -2094,6 +2134,171 @@ class CropImageView @JvmOverloads constructor(
             resetTransform()
             invalidate()
             return true
+        }
+    }
+    
+    fun setFilter(filterType: Int) {
+        currentFilter = filterType
+        previewFilterBitmap?.recycle()
+        previewFilterBitmap = null
+        
+        originalBitmap?.let { bitmap ->
+            when (filterType) {
+                FILTER_GAUSSIAN_BLUR -> {
+                    previewFilterBitmap = applyGaussianBlur(bitmap)
+                }
+                FILTER_VINTAGE -> {
+                    updateVintageMatrix()
+                }
+                FILTER_FISHEYE -> {
+                    previewFilterBitmap = applyFisheye(bitmap)
+                }
+            }
+        }
+        invalidate()
+    }
+    
+    fun getCurrentFilter(): Int {
+        return currentFilter
+    }
+    
+    fun resetFilter() {
+        currentFilter = FILTER_NONE
+        previewFilterBitmap?.recycle()
+        previewFilterBitmap = null
+        vintageMatrix.reset()
+        invalidate()
+    }
+    
+    private fun updateVintageMatrix() {
+        vintageMatrix.reset()
+        vintageMatrix.set(floatArrayOf(
+            0.393f, 0.769f, 0.189f, 0f, 0f,
+            0.349f, 0.686f, 0.168f, 0f, 0f,
+            0.272f, 0.534f, 0.131f, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f
+        ))
+    }
+    
+    private fun applyGaussianBlur(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val radius = 15
+        
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        
+        val tempPixels = IntArray(width * height)
+        
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                var r = 0
+                var g = 0
+                var b = 0
+                var a = 0
+                var count = 0
+                
+                for (dy in -radius..radius) {
+                    for (dx in -radius..radius) {
+                        val nx = x + dx
+                        val ny = y + dy
+                        
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            val pixel = pixels[ny * width + nx]
+                            r += (pixel shr 16) and 0xFF
+                            g += (pixel shr 8) and 0xFF
+                            b += pixel and 0xFF
+                            a += (pixel shr 24) and 0xFF
+                            count++
+                        }
+                    }
+                }
+                
+                r /= count
+                g /= count
+                b /= count
+                a /= count
+                
+                tempPixels[y * width + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        
+        result.setPixels(tempPixels, 0, width, 0, 0, width, height)
+        return result
+    }
+    
+    private fun applyFisheye(bitmap: Bitmap): Bitmap {
+        val width = bitmap.width
+        val height = bitmap.height
+        val centerX = width / 2f
+        val centerY = height / 2f
+        val maxRadius = min(centerX, centerY)
+        val strength = 1.5f
+        
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(width * height)
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        
+        val resultPixels = IntArray(width * height)
+        
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val dx = x - centerX
+                val dy = y - centerY
+                val distance = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+                
+                if (distance < maxRadius) {
+                    val normalizedDist = distance / maxRadius
+                    val newDist = normalizedDist * normalizedDist * strength * maxRadius
+                    
+                    val ratio = if (distance > 0) newDist / distance else 0f
+                    val srcX = (centerX + dx * ratio).toInt()
+                    val srcY = (centerY + dy * ratio).toInt()
+                    
+                    val clampedSrcX = srcX.coerceIn(0, width - 1)
+                    val clampedSrcY = srcY.coerceIn(0, height - 1)
+                    
+                    resultPixels[y * width + x] = pixels[clampedSrcY * width + clampedSrcX]
+                } else {
+                    resultPixels[y * width + x] = 0xFF000000.toInt()
+                }
+            }
+        }
+        
+        result.setPixels(resultPixels, 0, width, 0, 0, width, height)
+        return result
+    }
+    
+    fun getBitmapWithFilter(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (currentFilter == FILTER_NONE) {
+                return bitmap
+            }
+            return applyFilterToBitmap(bitmap)
+        }
+        return null
+    }
+    
+    private fun applyFilterToBitmap(bitmap: Bitmap): Bitmap {
+        return when (currentFilter) {
+            FILTER_GAUSSIAN_BLUR -> {
+                applyGaussianBlur(bitmap)
+            }
+            FILTER_VINTAGE -> {
+                val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(result)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.colorFilter = ColorMatrixColorFilter(vintageMatrix)
+                canvas.drawBitmap(bitmap, 0f, 0f, paint)
+                result
+            }
+            FILTER_FISHEYE -> {
+                applyFisheye(bitmap)
+            }
+            else -> {
+                bitmap
+            }
         }
     }
 }

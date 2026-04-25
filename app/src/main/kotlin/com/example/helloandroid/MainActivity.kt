@@ -50,6 +50,7 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_COLOR = 5
         private const val MODE_ERASER = 6
         private const val MODE_TEXT = 7
+        private const val MODE_FILTER = 8
         
         private const val COLOR_SUB_MODE_NONE = 0
         private const val COLOR_SUB_MODE_SATURATION = 1
@@ -143,6 +144,40 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnText.setOnClickListener {
             switchMode(MODE_TEXT)
+        }
+        
+        binding.btnFilter.setOnClickListener {
+            switchMode(MODE_FILTER)
+        }
+        
+        binding.btnFilterGaussianBlur.setOnClickListener {
+            binding.cropImageView.setFilter(CropImageView.FILTER_GAUSSIAN_BLUR)
+            resetFilterButtonStyles()
+            binding.btnFilterGaussianBlur.isSelected = true
+            Toast.makeText(this, "已应用高斯模糊", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.btnFilterVintage.setOnClickListener {
+            binding.cropImageView.setFilter(CropImageView.FILTER_VINTAGE)
+            resetFilterButtonStyles()
+            binding.btnFilterVintage.isSelected = true
+            Toast.makeText(this, "已应用复古效果", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.btnFilterFisheye.setOnClickListener {
+            binding.cropImageView.setFilter(CropImageView.FILTER_FISHEYE)
+            resetFilterButtonStyles()
+            binding.btnFilterFisheye.isSelected = true
+            Toast.makeText(this, "已应用鱼眼效果", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.btnFilterCancel.setOnClickListener {
+            binding.cropImageView.resetFilter()
+            resetToCropMode()
+        }
+        
+        binding.btnFilterConfirm.setOnClickListener {
+            confirmCrop()
         }
         
         binding.btnCancel.setOnClickListener {
@@ -422,6 +457,11 @@ class MainActivity : AppCompatActivity() {
                 showTextSubOptions()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_TEXT)
             }
+            MODE_FILTER -> {
+                showFilterSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_FILTER)
+            }
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
@@ -435,6 +475,20 @@ class MainActivity : AppCompatActivity() {
         binding.colorPanel.visibility = View.GONE
         binding.eraserPanel.visibility = View.GONE
         binding.textPanel.visibility = View.GONE
+        binding.filterPanel.visibility = View.GONE
+    }
+    
+    private fun resetFilterButtonStyles() {
+        binding.btnFilterGaussianBlur.isSelected = false
+        binding.btnFilterVintage.isSelected = false
+        binding.btnFilterFisheye.isSelected = false
+    }
+    
+    private fun showFilterSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.filterPanel.visibility = View.VISIBLE
+        binding.cropImageView.resetFilter()
+        resetFilterButtonStyles()
     }
     
     private fun resetSubOptionButtonStyles() {
@@ -727,6 +781,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnEraser.visibility = View.VISIBLE
         binding.btnPerspective.visibility = View.VISIBLE
         binding.btnText.visibility = View.VISIBLE
+        binding.btnFilter.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
         binding.fabConfirm.visibility = View.GONE
@@ -738,6 +793,7 @@ class MainActivity : AppCompatActivity() {
         
         binding.cropImageView.resetPerspective()
         binding.cropImageView.resetOperationMode()
+        binding.cropImageView.resetFilter()
     }
     
     private fun resetToCropMode() {
@@ -778,6 +834,9 @@ class MainActivity : AppCompatActivity() {
                 MODE_TEXT -> {
                     binding.cropImageView.getBitmapWithText()
                 }
+                MODE_FILTER -> {
+                    binding.cropImageView.getBitmapWithFilter()
+                }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
                 }
@@ -794,6 +853,8 @@ class MainActivity : AppCompatActivity() {
                     binding.cropImageView.resetColorAdjustments()
                 } else if (currentMode == MODE_ERASER) {
                     binding.cropImageView.resetEraser()
+                } else if (currentMode == MODE_FILTER) {
+                    binding.cropImageView.resetFilter()
                 }
                 
                 showCropMode()
