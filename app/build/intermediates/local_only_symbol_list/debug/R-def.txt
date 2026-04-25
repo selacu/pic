@@ -22,6 +22,12 @@ id btnColor
 id btnConfirm
 id btnCrop
 id btnEraser
+id btnFilter
+id btnFilterCancel
+id btnFilterConfirm
+id btnFilterFisheye
+id btnFilterGaussianBlur
+id btnFilterVintage
 id btnFontSelect
 id btnGallery
 id btnPerspective
@@ -46,6 +52,7 @@ id cropImageView
 id eraserPanel
 id etTextInput
 id fabConfirm
+id filterPanel
 id grayscaleSubPanel
 id ivPlaceholder
 id ivPreview

@@ -3194,6 +3194,12 @@ id btnColor
 id btnConfirm
 id btnCrop
 id btnEraser
+id btnFilter
+id btnFilterCancel
+id btnFilterConfirm
+id btnFilterFisheye
+id btnFilterGaussianBlur
+id btnFilterVintage
 id btnFontSelect
 id btnGallery
 id btnPerspective
@@ -3307,6 +3313,7 @@ id fill
 id fill_horizontal
 id fill_vertical
 id filled
+id filterPanel
 id fitCenter
 id fitEnd
 id fitStart

@@ -19,7 +19,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.lifecycle.lifecycleScope
 import com.example.helloandroid.databinding.ActivityMainBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
@@ -40,6 +44,8 @@ class MainActivity : AppCompatActivity() {
     
     private var currentFontIndex = 0
     private var currentTextSize = DEFAULT_TEXT_SIZE
+    
+    private var isFilterProcessing = false
     
     companion object {
         private const val MODE_NONE = 0
@@ -151,13 +157,12 @@ class MainActivity : AppCompatActivity() {
         }
         
         binding.btnFilterGaussianBlur.setOnClickListener {
-            binding.cropImageView.setFilter(CropImageView.FILTER_GAUSSIAN_BLUR)
-            resetFilterButtonStyles()
-            binding.btnFilterGaussianBlur.isSelected = true
-            Toast.makeText(this, "已应用高斯模糊", Toast.LENGTH_SHORT).show()
+            applyFilterAsync(CropImageView.FILTER_GAUSSIAN_BLUR, "高斯模糊")
         }
         
         binding.btnFilterVintage.setOnClickListener {
+            if (isFilterProcessing) return@setOnClickListener
+            
             binding.cropImageView.setFilter(CropImageView.FILTER_VINTAGE)
             resetFilterButtonStyles()
             binding.btnFilterVintage.isSelected = true
@@ -165,10 +170,7 @@ class MainActivity : AppCompatActivity() {
         }
         
         binding.btnFilterFisheye.setOnClickListener {
-            binding.cropImageView.setFilter(CropImageView.FILTER_FISHEYE)
-            resetFilterButtonStyles()
-            binding.btnFilterFisheye.isSelected = true
-            Toast.makeText(this, "已应用鱼眼效果", Toast.LENGTH_SHORT).show()
+            applyFilterAsync(CropImageView.FILTER_FISHEYE, "鱼眼效果")
         }
         
         binding.btnFilterCancel.setOnClickListener {
@@ -489,6 +491,255 @@ class MainActivity : AppCompatActivity() {
         binding.filterPanel.visibility = View.VISIBLE
         binding.cropImageView.resetFilter()
         resetFilterButtonStyles()
+        isFilterProcessing = false
+        setFilterButtonsEnabled(true)
+    }
+    
+    private fun setFilterButtonsEnabled(enabled: Boolean) {
+        binding.btnFilterGaussianBlur.isEnabled = enabled
+        binding.btnFilterVintage.isEnabled = enabled
+        binding.btnFilterFisheye.isEnabled = enabled
+        binding.btnFilterCancel.isEnabled = enabled
+        binding.btnFilterConfirm.isEnabled = enabled
+    }
+    
+    private fun applyFilterAsync(filterType: Int, filterName: String) {
+        if (isFilterProcessing) return
+        
+        val originalBitmap = binding.cropImageView.getOriginalBitmap() ?: return
+        
+        isFilterProcessing = true
+        setFilterButtonsEnabled(false)
+        Toast.makeText(this, "正在应用$filterName...", Toast.LENGTH_SHORT).show()
+        
+        lifecycleScope.launch {
+            try {
+                val processedBitmap = withContext(Dispatchers.Default) {
+                    when (filterType) {
+                        CropImageView.FILTER_GAUSSIAN_BLUR -> {
+                            applyGaussianBlurSync(originalBitmap)
+                        }
+                        CropImageView.FILTER_FISHEYE -> {
+                            applyFisheyeSync(originalBitmap)
+                        }
+                        else -> null
+                    }
+                }
+                
+                withContext(Dispatchers.Main) {
+                    resetFilterButtonStyles()
+                    when (filterType) {
+                        CropImageView.FILTER_GAUSSIAN_BLUR -> {
+                            binding.btnFilterGaussianBlur.isSelected = true
+                        }
+                        CropImageView.FILTER_FISHEYE -> {
+                            binding.btnFilterFisheye.isSelected = true
+                        }
+                    }
+                    binding.cropImageView.setFilterWithPreview(filterType, processedBitmap)
+                    Toast.makeText(this@MainActivity, "已应用$filterName", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "应用滤镜失败: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            } finally {
+                withContext(Dispatchers.Main) {
+                    isFilterProcessing = false
+                    setFilterButtonsEnabled(true)
+                }
+            }
+        }
+    }
+    
+    private fun applyGaussianBlurSync(bitmap: Bitmap): Bitmap {
+        val maxSize = 800
+        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        
+        val scaledBitmap = if (scaleRatio < 1f) {
+            val matrix = Matrix()
+            matrix.postScale(scaleRatio, scaleRatio)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } else {
+            bitmap
+        }
+        
+        val radius = 15
+        val width = scaledBitmap.width
+        val height = scaledBitmap.height
+        
+        val pixels = IntArray(width * height)
+        scaledBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        
+        val tempPixels = IntArray(width * height)
+        val resultPixels = IntArray(width * height)
+        
+        boxBlurHorizontalSync(pixels, tempPixels, width, height, radius)
+        boxBlurVerticalSync(tempPixels, resultPixels, width, height, radius)
+        
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        result.setPixels(resultPixels, 0, width, 0, 0, width, height)
+        
+        if (scaleRatio < 1f && scaledBitmap != bitmap) {
+            scaledBitmap.recycle()
+            val scaleBackMatrix = Matrix()
+            scaleBackMatrix.postScale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
+            val finalResult = Bitmap.createBitmap(result, 0, 0, width, height, scaleBackMatrix, true)
+            result.recycle()
+            return finalResult
+        }
+        
+        return result
+    }
+    
+    private fun boxBlurHorizontalSync(source: IntArray, target: IntArray, width: Int, height: Int, radius: Int) {
+        val tableSize = 2 * radius + 1
+        
+        for (y in 0 until height) {
+            var r = 0
+            var g = 0
+            var b = 0
+            var a = 0
+            
+            for (x in -radius..radius) {
+                val clampedX = x.coerceIn(0, width - 1)
+                val pixel = source[y * width + clampedX]
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                a += (pixel shr 24) and 0xFF
+            }
+            
+            for (x in 0 until width) {
+                target[y * width + x] = (a / tableSize shl 24) or 
+                                          (r / tableSize shl 16) or 
+                                          (g / tableSize shl 8) or 
+                                          (b / tableSize)
+                
+                val removeX = (x - radius).coerceIn(0, width - 1)
+                val addX = (x + radius + 1).coerceIn(0, width - 1)
+                
+                val removePixel = source[y * width + removeX]
+                val addPixel = source[y * width + addX]
+                
+                r -= (removePixel shr 16) and 0xFF
+                g -= (removePixel shr 8) and 0xFF
+                b -= removePixel and 0xFF
+                a -= (removePixel shr 24) and 0xFF
+                
+                r += (addPixel shr 16) and 0xFF
+                g += (addPixel shr 8) and 0xFF
+                b += addPixel and 0xFF
+                a += (addPixel shr 24) and 0xFF
+            }
+        }
+    }
+    
+    private fun boxBlurVerticalSync(source: IntArray, target: IntArray, width: Int, height: Int, radius: Int) {
+        val tableSize = 2 * radius + 1
+        
+        for (x in 0 until width) {
+            var r = 0
+            var g = 0
+            var b = 0
+            var a = 0
+            
+            for (y in -radius..radius) {
+                val clampedY = y.coerceIn(0, height - 1)
+                val pixel = source[clampedY * width + x]
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                a += (pixel shr 24) and 0xFF
+            }
+            
+            for (y in 0 until height) {
+                target[y * width + x] = (a / tableSize shl 24) or 
+                                          (r / tableSize shl 16) or 
+                                          (g / tableSize shl 8) or 
+                                          (b / tableSize)
+                
+                val removeY = (y - radius).coerceIn(0, height - 1)
+                val addY = (y + radius + 1).coerceIn(0, height - 1)
+                
+                val removePixel = source[removeY * width + x]
+                val addPixel = source[addY * width + x]
+                
+                r -= (removePixel shr 16) and 0xFF
+                g -= (removePixel shr 8) and 0xFF
+                b -= removePixel and 0xFF
+                a -= (removePixel shr 24) and 0xFF
+                
+                r += (addPixel shr 16) and 0xFF
+                g += (addPixel shr 8) and 0xFF
+                b += addPixel and 0xFF
+                a += (addPixel shr 24) and 0xFF
+            }
+        }
+    }
+    
+    private fun applyFisheyeSync(bitmap: Bitmap): Bitmap {
+        val maxSize = 800
+        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        
+        val scaledBitmap = if (scaleRatio < 1f) {
+            val matrix = Matrix()
+            matrix.postScale(scaleRatio, scaleRatio)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } else {
+            bitmap
+        }
+        
+        val width = scaledBitmap.width
+        val height = scaledBitmap.height
+        val centerX = width / 2f
+        val centerY = height / 2f
+        val maxRadius = min(centerX, centerY)
+        val strength = 1.5f
+        
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(width * height)
+        scaledBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        
+        val resultPixels = IntArray(width * height)
+        
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val dx = x - centerX
+                val dy = y - centerY
+                val distance = Math.sqrt((dx * dx + dy * dy).toDouble()).toFloat()
+                
+                if (distance < maxRadius) {
+                    val normalizedDist = distance / maxRadius
+                    val newDist = normalizedDist * normalizedDist * strength * maxRadius
+                    
+                    val ratio = if (distance > 0) newDist / distance else 0f
+                    val srcX = (centerX + dx * ratio).toInt()
+                    val srcY = (centerY + dy * ratio).toInt()
+                    
+                    val clampedSrcX = srcX.coerceIn(0, width - 1)
+                    val clampedSrcY = srcY.coerceIn(0, height - 1)
+                    
+                    resultPixels[y * width + x] = pixels[clampedSrcY * width + clampedSrcX]
+                } else {
+                    resultPixels[y * width + x] = 0xFF000000.toInt()
+                }
+            }
+        }
+        
+        result.setPixels(resultPixels, 0, width, 0, 0, width, height)
+        
+        if (scaleRatio < 1f && scaledBitmap != bitmap) {
+            scaledBitmap.recycle()
+            val scaleBackMatrix = Matrix()
+            scaleBackMatrix.postScale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
+            val finalResult = Bitmap.createBitmap(result, 0, 0, width, height, scaleBackMatrix, true)
+            result.recycle()
+            return finalResult
+        }
+        
+        return result
     }
     
     private fun resetSubOptionButtonStyles() {

@@ -478,6 +478,70 @@
 
         </LinearLayout>
 
+        <LinearLayout
+            android:id="@+id/filterPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:layout_marginBottom="16dp">
+
+                <Button
+                    android:id="@+id/btnFilterGaussianBlur"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="高斯模糊"
+                    android:layout_marginEnd="8dp"
+                    android:minWidth="90dp" />
+
+                <Button
+                    android:id="@+id/btnFilterVintage"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="复古"
+                    android:layout_marginEnd="8dp"
+                    android:minWidth="90dp" />
+
+                <Button
+                    android:id="@+id/btnFilterFisheye"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="鱼眼"
+                    android:minWidth="90dp" />
+
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center">
+
+                <Button
+                    android:id="@+id/btnFilterCancel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="取消"
+                    android:layout_marginEnd="8dp" />
+
+                <Button
+                    android:id="@+id/btnFilterConfirm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="✓ 确认"
+                    android:textStyle="bold" />
+
+            </LinearLayout>
+
+        </LinearLayout>
+
     </LinearLayout>
 
     <LinearLayout
@@ -587,6 +651,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="文字"
+                    android:layout_marginEnd="4dp"
+                    android:visibility="gone"
+                    android:minWidth="80dp" />
+
+                <Button
+                    android:id="@+id/btnFilter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="滤镜"
                     android:layout_marginEnd="4dp"
                     android:visibility="gone"
                     android:minWidth="80dp" />

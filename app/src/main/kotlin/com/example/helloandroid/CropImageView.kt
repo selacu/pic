@@ -2158,6 +2158,22 @@ class CropImageView @JvmOverloads constructor(
         invalidate()
     }
     
+    fun setFilterWithPreview(filterType: Int, previewBitmap: Bitmap?) {
+        currentFilter = filterType
+        previewFilterBitmap?.recycle()
+        previewFilterBitmap = previewBitmap
+        
+        if (filterType == FILTER_VINTAGE) {
+            updateVintageMatrix()
+        }
+        
+        invalidate()
+    }
+    
+    fun getOriginalBitmap(): Bitmap? {
+        return originalBitmap
+    }
+    
     fun getCurrentFilter(): Int {
         return currentFilter
     }
@@ -2181,56 +2197,145 @@ class CropImageView @JvmOverloads constructor(
     }
     
     private fun applyGaussianBlur(bitmap: Bitmap): Bitmap {
-        val width = bitmap.width
-        val height = bitmap.height
-        val radius = 15
+        val maxSize = 800
+        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
         
-        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-        val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
-        
-        val tempPixels = IntArray(width * height)
-        
-        for (y in 0 until height) {
-            for (x in 0 until width) {
-                var r = 0
-                var g = 0
-                var b = 0
-                var a = 0
-                var count = 0
-                
-                for (dy in -radius..radius) {
-                    for (dx in -radius..radius) {
-                        val nx = x + dx
-                        val ny = y + dy
-                        
-                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-                            val pixel = pixels[ny * width + nx]
-                            r += (pixel shr 16) and 0xFF
-                            g += (pixel shr 8) and 0xFF
-                            b += pixel and 0xFF
-                            a += (pixel shr 24) and 0xFF
-                            count++
-                        }
-                    }
-                }
-                
-                r /= count
-                g /= count
-                b /= count
-                a /= count
-                
-                tempPixels[y * width + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
-            }
+        val scaledBitmap = if (scaleRatio < 1f) {
+            val matrix = Matrix()
+            matrix.postScale(scaleRatio, scaleRatio)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } else {
+            bitmap
         }
         
-        result.setPixels(tempPixels, 0, width, 0, 0, width, height)
+        val radius = 15
+        val width = scaledBitmap.width
+        val height = scaledBitmap.height
+        
+        val pixels = IntArray(width * height)
+        scaledBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        
+        val tempPixels = IntArray(width * height)
+        val resultPixels = IntArray(width * height)
+        
+        boxBlurHorizontal(pixels, tempPixels, width, height, radius)
+        boxBlurVertical(tempPixels, resultPixels, width, height, radius)
+        
+        val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        result.setPixels(resultPixels, 0, width, 0, 0, width, height)
+        
+        if (scaleRatio < 1f && scaledBitmap != bitmap) {
+            scaledBitmap.recycle()
+            val scaleBackMatrix = Matrix()
+            scaleBackMatrix.postScale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
+            val finalResult = Bitmap.createBitmap(result, 0, 0, width, height, scaleBackMatrix, true)
+            result.recycle()
+            return finalResult
+        }
+        
         return result
     }
     
+    private fun boxBlurHorizontal(source: IntArray, target: IntArray, width: Int, height: Int, radius: Int) {
+        val tableSize = 2 * radius + 1
+        
+        for (y in 0 until height) {
+            var r = 0
+            var g = 0
+            var b = 0
+            var a = 0
+            
+            for (x in -radius..radius) {
+                val clampedX = x.coerceIn(0, width - 1)
+                val pixel = source[y * width + clampedX]
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                a += (pixel shr 24) and 0xFF
+            }
+            
+            for (x in 0 until width) {
+                target[y * width + x] = (a / tableSize shl 24) or 
+                                          (r / tableSize shl 16) or 
+                                          (g / tableSize shl 8) or 
+                                          (b / tableSize)
+                
+                val removeX = (x - radius).coerceIn(0, width - 1)
+                val addX = (x + radius + 1).coerceIn(0, width - 1)
+                
+                val removePixel = source[y * width + removeX]
+                val addPixel = source[y * width + addX]
+                
+                r -= (removePixel shr 16) and 0xFF
+                g -= (removePixel shr 8) and 0xFF
+                b -= removePixel and 0xFF
+                a -= (removePixel shr 24) and 0xFF
+                
+                r += (addPixel shr 16) and 0xFF
+                g += (addPixel shr 8) and 0xFF
+                b += addPixel and 0xFF
+                a += (addPixel shr 24) and 0xFF
+            }
+        }
+    }
+    
+    private fun boxBlurVertical(source: IntArray, target: IntArray, width: Int, height: Int, radius: Int) {
+        val tableSize = 2 * radius + 1
+        
+        for (x in 0 until width) {
+            var r = 0
+            var g = 0
+            var b = 0
+            var a = 0
+            
+            for (y in -radius..radius) {
+                val clampedY = y.coerceIn(0, height - 1)
+                val pixel = source[clampedY * width + x]
+                r += (pixel shr 16) and 0xFF
+                g += (pixel shr 8) and 0xFF
+                b += pixel and 0xFF
+                a += (pixel shr 24) and 0xFF
+            }
+            
+            for (y in 0 until height) {
+                target[y * width + x] = (a / tableSize shl 24) or 
+                                          (r / tableSize shl 16) or 
+                                          (g / tableSize shl 8) or 
+                                          (b / tableSize)
+                
+                val removeY = (y - radius).coerceIn(0, height - 1)
+                val addY = (y + radius + 1).coerceIn(0, height - 1)
+                
+                val removePixel = source[removeY * width + x]
+                val addPixel = source[addY * width + x]
+                
+                r -= (removePixel shr 16) and 0xFF
+                g -= (removePixel shr 8) and 0xFF
+                b -= removePixel and 0xFF
+                a -= (removePixel shr 24) and 0xFF
+                
+                r += (addPixel shr 16) and 0xFF
+                g += (addPixel shr 8) and 0xFF
+                b += addPixel and 0xFF
+                a += (addPixel shr 24) and 0xFF
+            }
+        }
+    }
+    
     private fun applyFisheye(bitmap: Bitmap): Bitmap {
-        val width = bitmap.width
-        val height = bitmap.height
+        val maxSize = 800
+        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        
+        val scaledBitmap = if (scaleRatio < 1f) {
+            val matrix = Matrix()
+            matrix.postScale(scaleRatio, scaleRatio)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } else {
+            bitmap
+        }
+        
+        val width = scaledBitmap.width
+        val height = scaledBitmap.height
         val centerX = width / 2f
         val centerY = height / 2f
         val maxRadius = min(centerX, centerY)
@@ -2238,7 +2343,7 @@ class CropImageView @JvmOverloads constructor(
         
         val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(width * height)
-        bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+        scaledBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
         
         val resultPixels = IntArray(width * height)
         
@@ -2267,6 +2372,16 @@ class CropImageView @JvmOverloads constructor(
         }
         
         result.setPixels(resultPixels, 0, width, 0, 0, width, height)
+        
+        if (scaleRatio < 1f && scaledBitmap != bitmap) {
+            scaledBitmap.recycle()
+            val scaleBackMatrix = Matrix()
+            scaleBackMatrix.postScale(bitmap.width.toFloat() / width, bitmap.height.toFloat() / height)
+            val finalResult = Bitmap.createBitmap(result, 0, 0, width, height, scaleBackMatrix, true)
+            result.recycle()
+            return finalResult
+        }
+        
         return result
     }
     

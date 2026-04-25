@@ -3193,6 +3193,12 @@ int id btnColor 0x7f080066
 int id btnConfirm 0x7f080067
 int id btnCrop 0x7f080068
 int id btnEraser 0x7f080069
+int id btnFilter 0x7f08022a
+int id btnFilterCancel 0x7f08022b
+int id btnFilterConfirm 0x7f08022c
+int id btnFilterFisheye 0x7f08022d
+int id btnFilterGaussianBlur 0x7f08022e
+int id btnFilterVintage 0x7f08022f
 int id btnFontSelect 0x7f08006a
 int id btnGallery 0x7f08006b
 int id btnPerspective 0x7f08006c
@@ -3306,6 +3312,7 @@ int id fill 0x7f0800d7
 int id fill_horizontal 0x7f0800d8
 int id fill_vertical 0x7f0800d9
 int id filled 0x7f0800da
+int id filterPanel 0x7f080230
 int id fitCenter 0x7f0800db
 int id fitEnd 0x7f0800dc
 int id fitStart 0x7f0800dd

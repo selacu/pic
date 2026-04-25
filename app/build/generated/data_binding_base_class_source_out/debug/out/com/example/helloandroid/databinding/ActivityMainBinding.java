@@ -52,6 +52,24 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnEraser;
 
   @NonNull
+  public final Button btnFilter;
+
+  @NonNull
+  public final Button btnFilterCancel;
+
+  @NonNull
+  public final Button btnFilterConfirm;
+
+  @NonNull
+  public final Button btnFilterFisheye;
+
+  @NonNull
+  public final Button btnFilterGaussianBlur;
+
+  @NonNull
+  public final Button btnFilterVintage;
+
+  @NonNull
   public final Button btnFontSelect;
 
   @NonNull
@@ -122,6 +140,9 @@ public final class ActivityMainBinding implements ViewBinding {
 
   @NonNull
   public final FloatingActionButton fabConfirm;
+
+  @NonNull
+  public final LinearLayout filterPanel;
 
   @NonNull
   public final LinearLayout grayscaleSubPanel;
@@ -205,18 +226,20 @@ public final class ActivityMainBinding implements ViewBinding {
       @NonNull LinearLayout brightnessPanel, @NonNull Button btnBrightness,
       @NonNull Button btnCamera, @NonNull Button btnCancel, @NonNull Button btnColor,
       @NonNull Button btnConfirm, @NonNull Button btnCrop, @NonNull Button btnEraser,
-      @NonNull Button btnFontSelect, @NonNull Button btnGallery, @NonNull Button btnPerspective,
-      @NonNull Button btnResetBrightness, @NonNull Button btnResetEraserSize,
-      @NonNull Button btnResetGrayscale, @NonNull Button btnResetSaturation,
-      @NonNull Button btnResetWarmth, @NonNull Button btnRotate, @NonNull Button btnSave,
-      @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
-      @NonNull Button btnSubOption4, @NonNull Button btnSubOption5, @NonNull Button btnText,
-      @NonNull Button btnTextCancel, @NonNull Button btnTextConfirm,
+      @NonNull Button btnFilter, @NonNull Button btnFilterCancel, @NonNull Button btnFilterConfirm,
+      @NonNull Button btnFilterFisheye, @NonNull Button btnFilterGaussianBlur,
+      @NonNull Button btnFilterVintage, @NonNull Button btnFontSelect, @NonNull Button btnGallery,
+      @NonNull Button btnPerspective, @NonNull Button btnResetBrightness,
+      @NonNull Button btnResetEraserSize, @NonNull Button btnResetGrayscale,
+      @NonNull Button btnResetSaturation, @NonNull Button btnResetWarmth, @NonNull Button btnRotate,
+      @NonNull Button btnSave, @NonNull Button btnSubOption1, @NonNull Button btnSubOption2,
+      @NonNull Button btnSubOption3, @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
+      @NonNull Button btnText, @NonNull Button btnTextCancel, @NonNull Button btnTextConfirm,
       @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull LinearLayout colorPanel,
       @NonNull CropImageView cropImageView, @NonNull LinearLayout eraserPanel,
       @NonNull EditText etTextInput, @NonNull FloatingActionButton fabConfirm,
-      @NonNull LinearLayout grayscaleSubPanel, @NonNull ImageView ivPlaceholder,
-      @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
+      @NonNull LinearLayout filterPanel, @NonNull LinearLayout grayscaleSubPanel,
+      @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
       @NonNull LinearLayout saturationSubPanel, @NonNull SeekBar seekBarBrightness,
       @NonNull SeekBar seekBarEraserSize, @NonNull SeekBar seekBarGrayscale,
       @NonNull SeekBar seekBarSaturation, @NonNull SeekBar seekBarTextSize,
@@ -237,6 +260,12 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnConfirm = btnConfirm;
     this.btnCrop = btnCrop;
     this.btnEraser = btnEraser;
+    this.btnFilter = btnFilter;
+    this.btnFilterCancel = btnFilterCancel;
+    this.btnFilterConfirm = btnFilterConfirm;
+    this.btnFilterFisheye = btnFilterFisheye;
+    this.btnFilterGaussianBlur = btnFilterGaussianBlur;
+    this.btnFilterVintage = btnFilterVintage;
     this.btnFontSelect = btnFontSelect;
     this.btnGallery = btnGallery;
     this.btnPerspective = btnPerspective;
@@ -261,6 +290,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.eraserPanel = eraserPanel;
     this.etTextInput = etTextInput;
     this.fabConfirm = fabConfirm;
+    this.filterPanel = filterPanel;
     this.grayscaleSubPanel = grayscaleSubPanel;
     this.ivPlaceholder = ivPlaceholder;
     this.ivPreview = ivPreview;
@@ -361,6 +391,42 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnEraser;
       Button btnEraser = ViewBindings.findChildViewById(rootView, id);
       if (btnEraser == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilter;
+      Button btnFilter = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilter == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilterCancel;
+      Button btnFilterCancel = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilterCancel == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilterConfirm;
+      Button btnFilterConfirm = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilterConfirm == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilterFisheye;
+      Button btnFilterFisheye = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilterFisheye == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilterGaussianBlur;
+      Button btnFilterGaussianBlur = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilterGaussianBlur == null) {
+        break missingId;
+      }
+
+      id = R.id.btnFilterVintage;
+      Button btnFilterVintage = ViewBindings.findChildViewById(rootView, id);
+      if (btnFilterVintage == null) {
         break missingId;
       }
 
@@ -505,6 +571,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.fabConfirm;
       FloatingActionButton fabConfirm = ViewBindings.findChildViewById(rootView, id);
       if (fabConfirm == null) {
+        break missingId;
+      }
+
+      id = R.id.filterPanel;
+      LinearLayout filterPanel = ViewBindings.findChildViewById(rootView, id);
+      if (filterPanel == null) {
         break missingId;
       }
 
@@ -665,17 +737,18 @@ public final class ActivityMainBinding implements ViewBinding {
       }
 
       return new ActivityMainBinding((ConstraintLayout) rootView, brightnessPanel, btnBrightness,
-          btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnEraser, btnFontSelect, btnGallery,
-          btnPerspective, btnResetBrightness, btnResetEraserSize, btnResetGrayscale,
-          btnResetSaturation, btnResetWarmth, btnRotate, btnSave, btnSubOption1, btnSubOption2,
-          btnSubOption3, btnSubOption4, btnSubOption5, btnText, btnTextCancel, btnTextConfirm,
-          buttonOptionScrollView, colorPanel, cropImageView, eraserPanel, etTextInput, fabConfirm,
-          grayscaleSubPanel, ivPlaceholder, ivPreview, navBar, saturationSubPanel,
-          seekBarBrightness, seekBarEraserSize, seekBarGrayscale, seekBarSaturation,
-          seekBarTextSize, seekBarWarmth, subOptionContainer, subOptionPanel, textPanel,
-          tvBrightnessLabel, tvBrightnessValue, tvEraserSizeLabel, tvEraserSizeValue,
-          tvGrayscaleLabel, tvGrayscaleValue, tvSaturationLabel, tvSaturationValue, tvTextSizeValue,
-          tvWarmthLabel, tvWarmthValue, warmthSubPanel);
+          btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnEraser, btnFilter,
+          btnFilterCancel, btnFilterConfirm, btnFilterFisheye, btnFilterGaussianBlur,
+          btnFilterVintage, btnFontSelect, btnGallery, btnPerspective, btnResetBrightness,
+          btnResetEraserSize, btnResetGrayscale, btnResetSaturation, btnResetWarmth, btnRotate,
+          btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4, btnSubOption5,
+          btnText, btnTextCancel, btnTextConfirm, buttonOptionScrollView, colorPanel, cropImageView,
+          eraserPanel, etTextInput, fabConfirm, filterPanel, grayscaleSubPanel, ivPlaceholder,
+          ivPreview, navBar, saturationSubPanel, seekBarBrightness, seekBarEraserSize,
+          seekBarGrayscale, seekBarSaturation, seekBarTextSize, seekBarWarmth, subOptionContainer,
+          subOptionPanel, textPanel, tvBrightnessLabel, tvBrightnessValue, tvEraserSizeLabel,
+          tvEraserSizeValue, tvGrayscaleLabel, tvGrayscaleValue, tvSaturationLabel,
+          tvSaturationValue, tvTextSizeValue, tvWarmthLabel, tvWarmthValue, warmthSubPanel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
