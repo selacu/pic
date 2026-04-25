@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Region
 import android.util.AttributeSet
@@ -16,6 +17,7 @@ import androidx.annotation.ColorInt
 import kotlin.math.atan2
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sqrt
 
 class CropImageView @JvmOverloads constructor(
     context: Context,
@@ -68,6 +70,17 @@ class CropImageView @JvmOverloads constructor(
     private var isDraggingFrame = false
 
     private var touchMode = TOUCH_MODE_NONE
+    
+    private var perspectiveMode = PERSPECTIVE_MODE_NONE
+    private val perspectiveMatrix = Matrix()
+    private val inversePerspectiveMatrix = Matrix()
+    
+    private val originalImageCorners = FloatArray(8)
+    private val transformedImageCorners = FloatArray(8)
+    private val perspectiveHandlePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val perspectiveHandleRadius = 25f
+    private var activePerspectiveHandle = -1
+    private val perspectiveLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -76,6 +89,13 @@ class CropImageView @JvmOverloads constructor(
         private const val TOUCH_MODE_SCALE = 2
         private const val TOUCH_MODE_CROP = 3
         private const val TOUCH_MODE_ROTATE = 4
+        private const val TOUCH_MODE_PERSPECTIVE = 5
+        
+        const val PERSPECTIVE_MODE_NONE = 0
+        const val PERSPECTIVE_MODE_FREE = 1
+        const val PERSPECTIVE_MODE_HORIZONTAL = 2
+        const val PERSPECTIVE_MODE_VERTICAL = 3
+        const val PERSPECTIVE_MODE_CENTER = 4
     }
 
     init {
@@ -91,6 +111,13 @@ class CropImageView @JvmOverloads constructor(
 
         overlayPaint.style = Paint.Style.FILL
         overlayPaint.color = overlayColor
+        
+        perspectiveHandlePaint.style = Paint.Style.FILL
+        perspectiveHandlePaint.color = 0xFFFF6B6B.toInt()
+        
+        perspectiveLinePaint.style = Paint.Style.STROKE
+        perspectiveLinePaint.color = 0xFFFF6B6B.toInt()
+        perspectiveLinePaint.strokeWidth = 2f
     }
 
     fun setImageBitmap(bitmap: Bitmap?) {
@@ -143,12 +170,40 @@ class CropImageView @JvmOverloads constructor(
         updateMatrix()
         invalidate()
     }
+    
+    fun setPerspectiveMode(mode: Int) {
+        perspectiveMode = mode
+        if (mode == PERSPECTIVE_MODE_NONE) {
+            resetPerspective()
+        } else {
+            updateImageCorners()
+        }
+        invalidate()
+    }
+    
+    fun getPerspectiveMode(): Int {
+        return perspectiveMode
+    }
+    
+    fun resetPerspective() {
+        perspectiveMode = PERSPECTIVE_MODE_NONE
+        perspectiveMatrix.reset()
+        inversePerspectiveMatrix.reset()
+        updateImageCorners()
+        invalidate()
+    }
+    
+    fun isPerspectiveEnabled(): Boolean {
+        return perspectiveMode != PERSPECTIVE_MODE_NONE
+    }
 
     private fun resetTransform() {
         originalBitmap?.let { bitmap ->
             scaleFactor = 1.0f
             translateX = 0.0f
             translateY = 0.0f
+            perspectiveMatrix.reset()
+            inversePerspectiveMatrix.reset()
 
             val viewWidth = width.toFloat()
             val viewHeight = height.toFloat()
@@ -170,6 +225,28 @@ class CropImageView @JvmOverloads constructor(
 
             updateMatrix()
             updateCropFrame()
+            updateImageCorners()
+        }
+    }
+    
+    private fun updateImageCorners() {
+        originalBitmap?.let { bitmap ->
+            val bitmapWidth = bitmap.width.toFloat()
+            val bitmapHeight = bitmap.height.toFloat()
+            
+            originalImageCorners[0] = 0f
+            originalImageCorners[1] = 0f
+            originalImageCorners[2] = bitmapWidth
+            originalImageCorners[3] = 0f
+            originalImageCorners[4] = 0f
+            originalImageCorners[5] = bitmapHeight
+            originalImageCorners[6] = bitmapWidth
+            originalImageCorners[7] = bitmapHeight
+            
+            val tempMatrix = Matrix()
+            tempMatrix.set(displayMatrix)
+            tempMatrix.postConcat(perspectiveMatrix)
+            tempMatrix.mapPoints(transformedImageCorners, originalImageCorners)
         }
     }
 
@@ -250,12 +327,35 @@ class CropImageView @JvmOverloads constructor(
         super.onDraw(canvas)
 
         originalBitmap?.let { bitmap ->
-            canvas.drawBitmap(bitmap, displayMatrix, paint)
+            if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                val tempMatrix = Matrix()
+                tempMatrix.set(displayMatrix)
+                tempMatrix.postConcat(perspectiveMatrix)
+                canvas.drawBitmap(bitmap, tempMatrix, paint)
+                drawPerspectiveHandles(canvas)
+            } else {
+                canvas.drawBitmap(bitmap, displayMatrix, paint)
+                drawCropOverlay(canvas)
+                drawCropFrame(canvas)
+                drawCorners(canvas)
+            }
         }
-
-        drawCropOverlay(canvas)
-        drawCropFrame(canvas)
-        drawCorners(canvas)
+    }
+    
+    private fun drawPerspectiveHandles(canvas: Canvas) {
+        val path = Path()
+        path.moveTo(transformedImageCorners[0], transformedImageCorners[1])
+        path.lineTo(transformedImageCorners[2], transformedImageCorners[3])
+        path.lineTo(transformedImageCorners[6], transformedImageCorners[7])
+        path.lineTo(transformedImageCorners[4], transformedImageCorners[5])
+        path.close()
+        canvas.drawPath(path, perspectiveLinePaint)
+        
+        for (i in 0 until 4) {
+            val x = transformedImageCorners[i * 2]
+            val y = transformedImageCorners[i * 2 + 1]
+            canvas.drawCircle(x, y, perspectiveHandleRadius, perspectiveHandlePaint)
+        }
     }
 
     private fun drawCropOverlay(canvas: Canvas) {
@@ -312,30 +412,45 @@ class CropImageView @JvmOverloads constructor(
                 val x = event.x
                 val y = event.y
 
-                activeCorner = getTouchedCorner(x, y)
-                if (activeCorner >= 0) {
-                    touchMode = TOUCH_MODE_CROP
-                    lastTouchX = x
-                    lastTouchY = y
-                } else {
-                    val isImageZoomed = scaleFactor > minScale * 1.01f
-                    
-                    if (isImageZoomed) {
+                if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                    activePerspectiveHandle = getTouchedPerspectiveHandle(x, y)
+                    if (activePerspectiveHandle >= 0) {
+                        touchMode = TOUCH_MODE_PERSPECTIVE
+                        lastTouchX = x
+                        lastTouchY = y
+                    } else {
                         touchMode = TOUCH_MODE_DRAG
                         isDraggingFrame = false
+                        lastTouchX = x
+                        lastTouchY = y
+                        activePointerId = pointerId
+                    }
+                } else {
+                    activeCorner = getTouchedCorner(x, y)
+                    if (activeCorner >= 0) {
+                        touchMode = TOUCH_MODE_CROP
+                        lastTouchX = x
+                        lastTouchY = y
                     } else {
-                        if (isPointInCropFrame(x, y)) {
-                            touchMode = TOUCH_MODE_DRAG
-                            isDraggingFrame = true
-                        } else {
+                        val isImageZoomed = scaleFactor > minScale * 1.01f
+                        
+                        if (isImageZoomed) {
                             touchMode = TOUCH_MODE_DRAG
                             isDraggingFrame = false
+                        } else {
+                            if (isPointInCropFrame(x, y)) {
+                                touchMode = TOUCH_MODE_DRAG
+                                isDraggingFrame = true
+                            } else {
+                                touchMode = TOUCH_MODE_DRAG
+                                isDraggingFrame = false
+                            }
                         }
+                        
+                        lastTouchX = x
+                        lastTouchY = y
+                        activePointerId = pointerId
                     }
-                    
-                    lastTouchX = x
-                    lastTouchY = y
-                    activePointerId = pointerId
                 }
             }
 
@@ -353,6 +468,15 @@ class CropImageView @JvmOverloads constructor(
 
             MotionEvent.ACTION_MOVE -> {
                 when (touchMode) {
+                    TOUCH_MODE_PERSPECTIVE -> {
+                        val x = event.x
+                        val y = event.y
+                        handlePerspectiveTransform(x, y)
+                        lastTouchX = x
+                        lastTouchY = y
+                        invalidate()
+                    }
+                    
                     TOUCH_MODE_CROP -> {
                         val x = event.x
                         val y = event.y
@@ -406,6 +530,7 @@ class CropImageView @JvmOverloads constructor(
                 touchMode = TOUCH_MODE_NONE
                 activePointerId = INVALID_POINTER_ID
                 activeCorner = -1
+                activePerspectiveHandle = -1
                 isDraggingFrame = false
             }
 
@@ -429,6 +554,173 @@ class CropImageView @JvmOverloads constructor(
         return Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
     }
 
+    private fun getTouchedPerspectiveHandle(x: Float, y: Float): Int {
+        for (i in 0 until 4) {
+            val cx = transformedImageCorners[i * 2]
+            val cy = transformedImageCorners[i * 2 + 1]
+            if (Math.hypot((x - cx).toDouble(), (y - cy).toDouble()) <= perspectiveHandleRadius * 2) {
+                return i
+            }
+        }
+        return -1
+    }
+    
+    private fun handlePerspectiveTransform(x: Float, y: Float) {
+        if (activePerspectiveHandle < 0 || originalBitmap == null) return
+        
+        val dx = x - lastTouchX
+        val dy = y - lastTouchY
+        
+        when (perspectiveMode) {
+            PERSPECTIVE_MODE_FREE -> {
+                transformedImageCorners[activePerspectiveHandle * 2] += dx
+                transformedImageCorners[activePerspectiveHandle * 2 + 1] += dy
+            }
+            
+            PERSPECTIVE_MODE_HORIZONTAL -> {
+                when (activePerspectiveHandle) {
+                    0 -> {
+                        transformedImageCorners[0] += dx
+                        transformedImageCorners[1] += dy
+                        transformedImageCorners[4] += dx
+                        transformedImageCorners[5] += dy
+                    }
+                    1 -> {
+                        transformedImageCorners[2] += dx
+                        transformedImageCorners[3] += dy
+                        transformedImageCorners[6] += dx
+                        transformedImageCorners[7] += dy
+                    }
+                    2 -> {
+                        transformedImageCorners[0] += dx
+                        transformedImageCorners[1] += dy
+                        transformedImageCorners[4] += dx
+                        transformedImageCorners[5] += dy
+                    }
+                    3 -> {
+                        transformedImageCorners[2] += dx
+                        transformedImageCorners[3] += dy
+                        transformedImageCorners[6] += dx
+                        transformedImageCorners[7] += dy
+                    }
+                }
+            }
+            
+            PERSPECTIVE_MODE_VERTICAL -> {
+                when (activePerspectiveHandle) {
+                    0 -> {
+                        transformedImageCorners[0] += dx
+                        transformedImageCorners[1] += dy
+                        transformedImageCorners[2] += dx
+                        transformedImageCorners[3] += dy
+                    }
+                    1 -> {
+                        transformedImageCorners[0] += dx
+                        transformedImageCorners[1] += dy
+                        transformedImageCorners[2] += dx
+                        transformedImageCorners[3] += dy
+                    }
+                    2 -> {
+                        transformedImageCorners[4] += dx
+                        transformedImageCorners[5] += dy
+                        transformedImageCorners[6] += dx
+                        transformedImageCorners[7] += dy
+                    }
+                    3 -> {
+                        transformedImageCorners[4] += dx
+                        transformedImageCorners[5] += dy
+                        transformedImageCorners[6] += dx
+                        transformedImageCorners[7] += dy
+                    }
+                }
+            }
+            
+            PERSPECTIVE_MODE_CENTER -> {
+                val centerX = (transformedImageCorners[0] + transformedImageCorners[6]) / 2
+                val centerY = (transformedImageCorners[1] + transformedImageCorners[7]) / 2
+                
+                when (activePerspectiveHandle) {
+                    0 -> {
+                        val oppositeX = transformedImageCorners[6]
+                        val oppositeY = transformedImageCorners[7]
+                        transformedImageCorners[0] += dx
+                        transformedImageCorners[1] += dy
+                        val newCenterX = (transformedImageCorners[0] + oppositeX) / 2
+                        val newCenterY = (transformedImageCorners[1] + oppositeY) / 2
+                        val adjustX = centerX - newCenterX
+                        val adjustY = centerY - newCenterY
+                        transformedImageCorners[0] += adjustX
+                        transformedImageCorners[1] += adjustY
+                        transformedImageCorners[6] += adjustX
+                        transformedImageCorners[7] += adjustY
+                    }
+                    1 -> {
+                        val oppositeX = transformedImageCorners[4]
+                        val oppositeY = transformedImageCorners[5]
+                        transformedImageCorners[2] += dx
+                        transformedImageCorners[3] += dy
+                        val newCenterX = (transformedImageCorners[2] + oppositeX) / 2
+                        val newCenterY = (transformedImageCorners[3] + oppositeY) / 2
+                        val adjustX = centerX - newCenterX
+                        val adjustY = centerY - newCenterY
+                        transformedImageCorners[2] += adjustX
+                        transformedImageCorners[3] += adjustY
+                        transformedImageCorners[4] += adjustX
+                        transformedImageCorners[5] += adjustY
+                    }
+                    2 -> {
+                        val oppositeX = transformedImageCorners[2]
+                        val oppositeY = transformedImageCorners[3]
+                        transformedImageCorners[4] += dx
+                        transformedImageCorners[5] += dy
+                        val newCenterX = (transformedImageCorners[4] + oppositeX) / 2
+                        val newCenterY = (transformedImageCorners[5] + oppositeY) / 2
+                        val adjustX = centerX - newCenterX
+                        val adjustY = centerY - newCenterY
+                        transformedImageCorners[4] += adjustX
+                        transformedImageCorners[5] += adjustY
+                        transformedImageCorners[2] += adjustX
+                        transformedImageCorners[3] += adjustY
+                    }
+                    3 -> {
+                        val oppositeX = transformedImageCorners[0]
+                        val oppositeY = transformedImageCorners[1]
+                        transformedImageCorners[6] += dx
+                        transformedImageCorners[7] += dy
+                        val newCenterX = (transformedImageCorners[6] + oppositeX) / 2
+                        val newCenterY = (transformedImageCorners[7] + oppositeY) / 2
+                        val adjustX = centerX - newCenterX
+                        val adjustY = centerY - newCenterY
+                        transformedImageCorners[6] += adjustX
+                        transformedImageCorners[7] += adjustY
+                        transformedImageCorners[0] += adjustX
+                        transformedImageCorners[1] += adjustY
+                    }
+                }
+            }
+        }
+        
+        updatePerspectiveMatrix()
+    }
+    
+    private fun updatePerspectiveMatrix() {
+        originalBitmap?.let { bitmap ->
+            val displayCorners = FloatArray(8)
+            displayMatrix.mapPoints(displayCorners, originalImageCorners)
+            
+            perspectiveMatrix.reset()
+            val success = perspectiveMatrix.setPolyToPoly(
+                displayCorners, 0,
+                transformedImageCorners, 0,
+                4
+            )
+            
+            if (success) {
+                perspectiveMatrix.invert(inversePerspectiveMatrix)
+            }
+        }
+    }
+    
     private fun getTouchedCorner(x: Float, y: Float): Int {
         for (i in 0 until 4) {
             val cx = corners[i * 2]
@@ -601,6 +893,10 @@ class CropImageView @JvmOverloads constructor(
 
     fun getCroppedBitmap(): Bitmap? {
         originalBitmap?.let { bitmap ->
+            if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                return getPerspectiveCorrectedBitmap()
+            }
+            
             if (rotationDegrees == 0f) {
                 return internalGetCroppedBitmap()
             }
@@ -634,6 +930,63 @@ class CropImageView @JvmOverloads constructor(
                 minScale = savedMinScale
                 maxScale = savedMaxScale
                 updateMatrix()
+            }
+        }
+        return null
+    }
+    
+    private fun getPerspectiveCorrectedBitmap(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            try {
+                val bitmapWidth = bitmap.width.toFloat()
+                val bitmapHeight = bitmap.height.toFloat()
+                
+                val srcCorners = floatArrayOf(
+                    0f, 0f,
+                    bitmapWidth, 0f,
+                    0f, bitmapHeight,
+                    bitmapWidth, bitmapHeight
+                )
+                
+                val displayCorners = FloatArray(8)
+                displayMatrix.mapPoints(displayCorners, srcCorners)
+                
+                val perspectiveTransform = Matrix()
+                val success = perspectiveTransform.setPolyToPoly(
+                    displayCorners, 0,
+                    transformedImageCorners, 0,
+                    4
+                )
+                
+                if (!success) {
+                    return bitmap
+                }
+                
+                val inverseDisplayMatrix = Matrix()
+                displayMatrix.invert(inverseDisplayMatrix)
+                
+                val finalMatrix = Matrix()
+                finalMatrix.set(inverseDisplayMatrix)
+                finalMatrix.postConcat(perspectiveTransform)
+                finalMatrix.postConcat(displayMatrix)
+                
+                val resultBitmap = Bitmap.createBitmap(
+                    bitmap.width,
+                    bitmap.height,
+                    Bitmap.Config.ARGB_8888
+                )
+                
+                val canvas = Canvas(resultBitmap)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                paint.isFilterBitmap = true
+                paint.isDither = true
+                
+                canvas.drawBitmap(bitmap, finalMatrix, paint)
+                
+                return resultBitmap
+            } catch (e: Exception) {
+                e.printStackTrace()
+                return bitmap
             }
         }
         return null
