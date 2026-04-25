@@ -30,28 +30,34 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnCancel;
 
   @NonNull
+  public final Button btnConfirm;
+
+  @NonNull
   public final Button btnCrop;
 
   @NonNull
   public final Button btnGallery;
 
   @NonNull
-  public final Button btnRetake;
+  public final Button btnPerspective;
 
   @NonNull
-  public final Button btnRotateLeft;
+  public final Button btnRotate;
 
   @NonNull
-  public final Button btnRotateRight;
+  public final Button btnSubOption1;
 
   @NonNull
-  public final Button btnSave;
+  public final Button btnSubOption2;
 
   @NonNull
-  public final LinearLayout buttonContainer;
+  public final Button btnSubOption3;
 
   @NonNull
-  public final LinearLayout cropButtonRow;
+  public final Button btnSubOption4;
+
+  @NonNull
+  public final Button btnSubOption5;
 
   @NonNull
   public final CropImageView cropImageView;
@@ -66,31 +72,42 @@ public final class ActivityMainBinding implements ViewBinding {
   public final ImageView ivPreview;
 
   @NonNull
-  public final LinearLayout previewButtonRow;
+  public final LinearLayout navBar;
+
+  @NonNull
+  public final LinearLayout subOptionContainer;
+
+  @NonNull
+  public final LinearLayout subOptionPanel;
 
   private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
-      @NonNull Button btnCancel, @NonNull Button btnCrop, @NonNull Button btnGallery,
-      @NonNull Button btnRetake, @NonNull Button btnRotateLeft, @NonNull Button btnRotateRight,
-      @NonNull Button btnSave, @NonNull LinearLayout buttonContainer,
-      @NonNull LinearLayout cropButtonRow, @NonNull CropImageView cropImageView,
-      @NonNull FloatingActionButton fabConfirm, @NonNull ImageView ivPlaceholder,
-      @NonNull ImageView ivPreview, @NonNull LinearLayout previewButtonRow) {
+      @NonNull Button btnCancel, @NonNull Button btnConfirm, @NonNull Button btnCrop,
+      @NonNull Button btnGallery, @NonNull Button btnPerspective, @NonNull Button btnRotate,
+      @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
+      @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
+      @NonNull CropImageView cropImageView, @NonNull FloatingActionButton fabConfirm,
+      @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
+      @NonNull LinearLayout subOptionContainer, @NonNull LinearLayout subOptionPanel) {
     this.rootView = rootView;
     this.btnCamera = btnCamera;
     this.btnCancel = btnCancel;
+    this.btnConfirm = btnConfirm;
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
-    this.btnRetake = btnRetake;
-    this.btnRotateLeft = btnRotateLeft;
-    this.btnRotateRight = btnRotateRight;
-    this.btnSave = btnSave;
-    this.buttonContainer = buttonContainer;
-    this.cropButtonRow = cropButtonRow;
+    this.btnPerspective = btnPerspective;
+    this.btnRotate = btnRotate;
+    this.btnSubOption1 = btnSubOption1;
+    this.btnSubOption2 = btnSubOption2;
+    this.btnSubOption3 = btnSubOption3;
+    this.btnSubOption4 = btnSubOption4;
+    this.btnSubOption5 = btnSubOption5;
     this.cropImageView = cropImageView;
     this.fabConfirm = fabConfirm;
     this.ivPlaceholder = ivPlaceholder;
     this.ivPreview = ivPreview;
-    this.previewButtonRow = previewButtonRow;
+    this.navBar = navBar;
+    this.subOptionContainer = subOptionContainer;
+    this.subOptionPanel = subOptionPanel;
   }
 
   @Override
@@ -132,6 +149,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnConfirm;
+      Button btnConfirm = ViewBindings.findChildViewById(rootView, id);
+      if (btnConfirm == null) {
+        break missingId;
+      }
+
       id = R.id.btnCrop;
       Button btnCrop = ViewBindings.findChildViewById(rootView, id);
       if (btnCrop == null) {
@@ -144,39 +167,45 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.btnRetake;
-      Button btnRetake = ViewBindings.findChildViewById(rootView, id);
-      if (btnRetake == null) {
+      id = R.id.btnPerspective;
+      Button btnPerspective = ViewBindings.findChildViewById(rootView, id);
+      if (btnPerspective == null) {
         break missingId;
       }
 
-      id = R.id.btnRotateLeft;
-      Button btnRotateLeft = ViewBindings.findChildViewById(rootView, id);
-      if (btnRotateLeft == null) {
+      id = R.id.btnRotate;
+      Button btnRotate = ViewBindings.findChildViewById(rootView, id);
+      if (btnRotate == null) {
         break missingId;
       }
 
-      id = R.id.btnRotateRight;
-      Button btnRotateRight = ViewBindings.findChildViewById(rootView, id);
-      if (btnRotateRight == null) {
+      id = R.id.btnSubOption1;
+      Button btnSubOption1 = ViewBindings.findChildViewById(rootView, id);
+      if (btnSubOption1 == null) {
         break missingId;
       }
 
-      id = R.id.btnSave;
-      Button btnSave = ViewBindings.findChildViewById(rootView, id);
-      if (btnSave == null) {
+      id = R.id.btnSubOption2;
+      Button btnSubOption2 = ViewBindings.findChildViewById(rootView, id);
+      if (btnSubOption2 == null) {
         break missingId;
       }
 
-      id = R.id.buttonContainer;
-      LinearLayout buttonContainer = ViewBindings.findChildViewById(rootView, id);
-      if (buttonContainer == null) {
+      id = R.id.btnSubOption3;
+      Button btnSubOption3 = ViewBindings.findChildViewById(rootView, id);
+      if (btnSubOption3 == null) {
         break missingId;
       }
 
-      id = R.id.cropButtonRow;
-      LinearLayout cropButtonRow = ViewBindings.findChildViewById(rootView, id);
-      if (cropButtonRow == null) {
+      id = R.id.btnSubOption4;
+      Button btnSubOption4 = ViewBindings.findChildViewById(rootView, id);
+      if (btnSubOption4 == null) {
+        break missingId;
+      }
+
+      id = R.id.btnSubOption5;
+      Button btnSubOption5 = ViewBindings.findChildViewById(rootView, id);
+      if (btnSubOption5 == null) {
         break missingId;
       }
 
@@ -204,15 +233,28 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
-      id = R.id.previewButtonRow;
-      LinearLayout previewButtonRow = ViewBindings.findChildViewById(rootView, id);
-      if (previewButtonRow == null) {
+      id = R.id.navBar;
+      LinearLayout navBar = ViewBindings.findChildViewById(rootView, id);
+      if (navBar == null) {
         break missingId;
       }
 
-      return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnCrop,
-          btnGallery, btnRetake, btnRotateLeft, btnRotateRight, btnSave, buttonContainer,
-          cropButtonRow, cropImageView, fabConfirm, ivPlaceholder, ivPreview, previewButtonRow);
+      id = R.id.subOptionContainer;
+      LinearLayout subOptionContainer = ViewBindings.findChildViewById(rootView, id);
+      if (subOptionContainer == null) {
+        break missingId;
+      }
+
+      id = R.id.subOptionPanel;
+      LinearLayout subOptionPanel = ViewBindings.findChildViewById(rootView, id);
+      if (subOptionPanel == null) {
+        break missingId;
+      }
+
+      return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnConfirm,
+          btnCrop, btnGallery, btnPerspective, btnRotate, btnSubOption1, btnSubOption2,
+          btnSubOption3, btnSubOption4, btnSubOption5, cropImageView, fabConfirm, ivPlaceholder,
+          ivPreview, navBar, subOptionContainer, subOptionPanel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

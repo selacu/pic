@@ -33,15 +33,16 @@ class MainActivity : AppCompatActivity() {
     private var currentPhotoPath: String = ""
     private var currentBitmap: Bitmap? = null
     private var croppedBitmap: Bitmap? = null
-    private var aspectRatioIndex = 0
-    private val aspectRatios = listOf(
-        "自由" to Pair(0, 0),
-        "1:1" to Pair(1, 1),
-        "3:4" to Pair(3, 4),
-        "4:3" to Pair(4, 3),
-        "9:16" to Pair(9, 16),
-        "16:9" to Pair(16, 9)
-    )
+    
+    private var currentMode = MODE_NONE
+    private var activeSubOptionButton: View? = null
+    
+    companion object {
+        private const val MODE_NONE = 0
+        private const val MODE_CROP = 1
+        private const val MODE_ROTATE = 2
+        private const val MODE_PERSPECTIVE = 3
+    }
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
@@ -63,7 +64,6 @@ class MainActivity : AppCompatActivity() {
     private val cameraLauncher =
         registerForActivityResult(ActivityResultContracts.TakePicture()) { success: Boolean ->
             if (success) {
-                // 拍照成功，显示图片
                 val photoFile = File(currentPhotoPath)
                 if (photoFile.exists()) {
                     val imageUri = Uri.fromFile(photoFile)
@@ -79,10 +79,12 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // 检查并请求必要的权限
         checkAndRequestPermissions()
+        setupClickListeners()
+        showPlaceholderMode()
+    }
 
-        // 设置按钮点击事件
+    private fun setupClickListeners() {
         binding.btnGallery.setOnClickListener {
             openGallery()
         }
@@ -90,50 +92,57 @@ class MainActivity : AppCompatActivity() {
         binding.btnCamera.setOnClickListener {
             openCamera()
         }
-
-        binding.btnRotateLeft.setOnClickListener {
-            binding.cropImageView.rotateNegative90Degrees()
-        }
-
-        binding.btnRotateRight.setOnClickListener {
-            binding.cropImageView.rotate90Degrees()
-        }
-
+        
         binding.btnCrop.setOnClickListener {
-            showAspectRatioMenu()
+            switchMode(MODE_CROP)
         }
-
+        
+        binding.btnRotate.setOnClickListener {
+            switchMode(MODE_ROTATE)
+        }
+        
+        binding.btnPerspective.setOnClickListener {
+            switchMode(MODE_PERSPECTIVE)
+        }
+        
         binding.btnCancel.setOnClickListener {
-            showPlaceholderMode()
+            resetToCropMode()
         }
-
-        binding.fabConfirm.setOnClickListener {
+        
+        binding.btnConfirm.setOnClickListener {
             confirmCrop()
         }
-
-        binding.btnRetake.setOnClickListener {
-            showCropMode()
+        
+        binding.btnSubOption1.setOnClickListener {
+            handleSubOptionClick(1)
         }
-
-        binding.btnSave.setOnClickListener {
-            saveCroppedImage()
+        
+        binding.btnSubOption2.setOnClickListener {
+            handleSubOptionClick(2)
         }
-
-        // 初始显示占位图
-        showPlaceholderMode()
+        
+        binding.btnSubOption3.setOnClickListener {
+            handleSubOptionClick(3)
+        }
+        
+        binding.btnSubOption4.setOnClickListener {
+            handleSubOptionClick(4)
+        }
+        
+        binding.btnSubOption5.setOnClickListener {
+            handleSubOptionClick(5)
+        }
     }
 
     private fun checkAndRequestPermissions() {
         val permissions = mutableListOf<String>()
 
-        // 检查相机权限
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
             != PackageManager.PERMISSION_GRANTED
         ) {
             permissions.add(Manifest.permission.CAMERA)
         }
 
-        // 检查存储权限（对于 Android 10+ 可能需要不同的处理方式）
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 != PackageManager.PERMISSION_GRANTED
@@ -162,14 +171,12 @@ class MainActivity : AppCompatActivity() {
             currentPhotoPath = photoFile.absolutePath
             cameraLauncher.launch(photoURI)
         } catch (ex: IOException) {
-            // 错误发生
             Toast.makeText(this, "创建图片文件失败: ${ex.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
     @Throws(IOException::class)
     private fun createImageFile(): File {
-        // 创建图片文件名
         val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
         val storageDir: File? = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
         return File.createTempFile(
@@ -177,14 +184,12 @@ class MainActivity : AppCompatActivity() {
             ".jpg",
             storageDir
         ).apply {
-            // 保存文件路径用于 ACTION_VIEW intents
             currentPhotoPath = absolutePath
         }
     }
 
     private fun loadImage(uri: Uri) {
         try {
-            // 尝试使用 Bitmap 方式加载
             val inputStream = contentResolver.openInputStream(uri)
             val bitmap: Bitmap? = BitmapFactory.decodeStream(inputStream)
             inputStream?.close()
@@ -202,14 +207,194 @@ class MainActivity : AppCompatActivity() {
             e.printStackTrace()
         }
     }
+    
+    private fun switchMode(newMode: Int) {
+        currentMode = newMode
+        activeSubOptionButton = null
+        
+        resetSubOptionButtonStyles()
+        
+        when (newMode) {
+            MODE_CROP -> {
+                showCropSubOptions()
+                binding.cropImageView.resetPerspective()
+            }
+            MODE_ROTATE -> {
+                showRotateSubOptions()
+                binding.cropImageView.resetPerspective()
+            }
+            MODE_PERSPECTIVE -> {
+                showPerspectiveSubOptions()
+            }
+        }
+        
+        binding.subOptionPanel.visibility = View.VISIBLE
+    }
+    
+    private fun resetSubOptionButtonStyles() {
+        binding.btnSubOption1.isSelected = false
+        binding.btnSubOption2.isSelected = false
+        binding.btnSubOption3.isSelected = false
+        binding.btnSubOption4.isSelected = false
+        binding.btnSubOption5.isSelected = false
+    }
+    
+    private fun showCropSubOptions() {
+        binding.btnSubOption1.text = "自由"
+        binding.btnSubOption2.text = "1:1"
+        binding.btnSubOption3.text = "3:4"
+        binding.btnSubOption4.text = "4:3"
+        binding.btnSubOption5.text = "16:9"
+        
+        binding.btnSubOption1.visibility = View.VISIBLE
+        binding.btnSubOption2.visibility = View.VISIBLE
+        binding.btnSubOption3.visibility = View.VISIBLE
+        binding.btnSubOption4.visibility = View.VISIBLE
+        binding.btnSubOption5.visibility = View.VISIBLE
+        
+        binding.btnSubOption1.isSelected = true
+        activeSubOptionButton = binding.btnSubOption1
+        
+        binding.cropImageView.setFixedAspectRatio(false)
+    }
+    
+    private fun showRotateSubOptions() {
+        binding.btnSubOption1.text = "左旋"
+        binding.btnSubOption2.text = "右旋"
+        binding.btnSubOption3.text = "重置"
+        binding.btnSubOption4.visibility = View.GONE
+        binding.btnSubOption5.visibility = View.GONE
+    }
+    
+    private fun showPerspectiveSubOptions() {
+        binding.btnSubOption1.text = "自由"
+        binding.btnSubOption2.text = "横向"
+        binding.btnSubOption3.text = "纵向"
+        binding.btnSubOption4.text = "中心"
+        binding.btnSubOption5.text = "重置"
+        
+        binding.btnSubOption1.visibility = View.VISIBLE
+        binding.btnSubOption2.visibility = View.VISIBLE
+        binding.btnSubOption3.visibility = View.VISIBLE
+        binding.btnSubOption4.visibility = View.VISIBLE
+        binding.btnSubOption5.visibility = View.VISIBLE
+    }
+    
+    private fun handleSubOptionClick(optionIndex: Int) {
+        when (currentMode) {
+            MODE_CROP -> {
+                handleCropSubOption(optionIndex)
+            }
+            MODE_ROTATE -> {
+                handleRotateSubOption(optionIndex)
+            }
+            MODE_PERSPECTIVE -> {
+                handlePerspectiveSubOption(optionIndex)
+            }
+        }
+    }
+    
+    private fun handleCropSubOption(optionIndex: Int) {
+        resetSubOptionButtonStyles()
+        
+        when (optionIndex) {
+            1 -> {
+                binding.btnSubOption1.isSelected = true
+                binding.cropImageView.setFixedAspectRatio(false)
+                Toast.makeText(this, "已选择自由比例", Toast.LENGTH_SHORT).show()
+            }
+            2 -> {
+                binding.btnSubOption2.isSelected = true
+                binding.cropImageView.setAspectRatio(1, 1)
+                binding.cropImageView.setFixedAspectRatio(true)
+                Toast.makeText(this, "已选择1:1", Toast.LENGTH_SHORT).show()
+            }
+            3 -> {
+                binding.btnSubOption3.isSelected = true
+                binding.cropImageView.setAspectRatio(3, 4)
+                binding.cropImageView.setFixedAspectRatio(true)
+                Toast.makeText(this, "已选择3:4", Toast.LENGTH_SHORT).show()
+            }
+            4 -> {
+                binding.btnSubOption4.isSelected = true
+                binding.cropImageView.setAspectRatio(4, 3)
+                binding.cropImageView.setFixedAspectRatio(true)
+                Toast.makeText(this, "已选择4:3", Toast.LENGTH_SHORT).show()
+            }
+            5 -> {
+                binding.btnSubOption5.isSelected = true
+                binding.cropImageView.setAspectRatio(16, 9)
+                binding.cropImageView.setFixedAspectRatio(true)
+                Toast.makeText(this, "已选择16:9", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
+    private fun handleRotateSubOption(optionIndex: Int) {
+        when (optionIndex) {
+            1 -> {
+                binding.cropImageView.rotateNegative90Degrees()
+                Toast.makeText(this, "向左旋转90度", Toast.LENGTH_SHORT).show()
+            }
+            2 -> {
+                binding.cropImageView.rotate90Degrees()
+                Toast.makeText(this, "向右旋转90度", Toast.LENGTH_SHORT).show()
+            }
+            3 -> {
+                binding.cropImageView.resetRotation()
+                Toast.makeText(this, "重置旋转", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    
+    private fun handlePerspectiveSubOption(optionIndex: Int) {
+        resetSubOptionButtonStyles()
+        
+        when (optionIndex) {
+            1 -> {
+                binding.btnSubOption1.isSelected = true
+                binding.cropImageView.setPerspectiveMode(CropImageView.PERSPECTIVE_MODE_FREE)
+                Toast.makeText(this, "自由矫正模式", Toast.LENGTH_SHORT).show()
+            }
+            2 -> {
+                binding.btnSubOption2.isSelected = true
+                binding.cropImageView.setPerspectiveMode(CropImageView.PERSPECTIVE_MODE_HORIZONTAL)
+                Toast.makeText(this, "横向矫正模式", Toast.LENGTH_SHORT).show()
+            }
+            3 -> {
+                binding.btnSubOption3.isSelected = true
+                binding.cropImageView.setPerspectiveMode(CropImageView.PERSPECTIVE_MODE_VERTICAL)
+                Toast.makeText(this, "纵向矫正模式", Toast.LENGTH_SHORT).show()
+            }
+            4 -> {
+                binding.btnSubOption4.isSelected = true
+                binding.cropImageView.setPerspectiveMode(CropImageView.PERSPECTIVE_MODE_CENTER)
+                Toast.makeText(this, "中心矫正模式", Toast.LENGTH_SHORT).show()
+            }
+            5 -> {
+                binding.btnSubOption5.isSelected = true
+                binding.cropImageView.resetPerspective()
+                Toast.makeText(this, "重置矫正", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     private fun showPlaceholderMode() {
         binding.ivPlaceholder.visibility = View.VISIBLE
         binding.cropImageView.visibility = View.GONE
         binding.ivPreview.visibility = View.GONE
+        
+        binding.btnGallery.visibility = View.VISIBLE
+        binding.btnCamera.visibility = View.VISIBLE
+        binding.btnCrop.visibility = View.GONE
+        binding.btnRotate.visibility = View.GONE
+        binding.btnPerspective.visibility = View.GONE
+        binding.btnCancel.visibility = View.GONE
+        binding.btnConfirm.visibility = View.GONE
+        binding.subOptionPanel.visibility = View.GONE
         binding.fabConfirm.visibility = View.GONE
-        binding.cropButtonRow.visibility = View.GONE
-        binding.previewButtonRow.visibility = View.GONE
+        
+        currentMode = MODE_NONE
         currentBitmap = null
         croppedBitmap = null
     }
@@ -218,43 +403,41 @@ class MainActivity : AppCompatActivity() {
         binding.ivPlaceholder.visibility = View.GONE
         binding.cropImageView.visibility = View.VISIBLE
         binding.ivPreview.visibility = View.GONE
-        binding.fabConfirm.visibility = View.VISIBLE
-        binding.cropButtonRow.visibility = View.VISIBLE
-        binding.previewButtonRow.visibility = View.GONE
+        
+        binding.btnGallery.visibility = View.GONE
+        binding.btnCamera.visibility = View.GONE
+        binding.btnCrop.visibility = View.VISIBLE
+        binding.btnRotate.visibility = View.VISIBLE
+        binding.btnPerspective.visibility = View.VISIBLE
+        binding.btnCancel.visibility = View.VISIBLE
+        binding.btnConfirm.visibility = View.VISIBLE
+        binding.fabConfirm.visibility = View.GONE
+        
+        currentMode = MODE_NONE
+        binding.subOptionPanel.visibility = View.GONE
+        
+        binding.cropImageView.resetPerspective()
+    }
+    
+    private fun resetToCropMode() {
+        binding.cropImageView.resetPerspective()
+        showCropMode()
     }
 
     private fun showPreviewMode() {
         binding.ivPlaceholder.visibility = View.GONE
         binding.cropImageView.visibility = View.GONE
         binding.ivPreview.visibility = View.VISIBLE
+        
+        binding.btnGallery.visibility = View.VISIBLE
+        binding.btnCamera.visibility = View.VISIBLE
+        binding.btnCrop.visibility = View.GONE
+        binding.btnRotate.visibility = View.GONE
+        binding.btnPerspective.visibility = View.GONE
+        binding.btnCancel.visibility = View.GONE
+        binding.btnConfirm.visibility = View.GONE
+        binding.subOptionPanel.visibility = View.GONE
         binding.fabConfirm.visibility = View.GONE
-        binding.cropButtonRow.visibility = View.GONE
-        binding.previewButtonRow.visibility = View.VISIBLE
-    }
-
-    private fun showAspectRatioMenu() {
-        val popup = ListPopupWindow(this)
-        val adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_list_item_1,
-            aspectRatios.map { it.first }
-        )
-        popup.setAdapter(adapter)
-        popup.anchorView = binding.btnCrop
-        popup.setDropDownGravity(android.view.Gravity.TOP)
-        popup.setOnItemClickListener { _, _, position, _ ->
-            aspectRatioIndex = position
-            val (label, ratio) = aspectRatios[position]
-            if (ratio.first == 0 && ratio.second == 0) {
-                binding.cropImageView.setFixedAspectRatio(false)
-            } else {
-                binding.cropImageView.setAspectRatio(ratio.first, ratio.second)
-                binding.cropImageView.setFixedAspectRatio(true)
-            }
-            Toast.makeText(this, "已选择比例: $label", Toast.LENGTH_SHORT).show()
-            popup.dismiss()
-        }
-        popup.show()
     }
 
     private fun confirmCrop() {
@@ -264,9 +447,9 @@ class MainActivity : AppCompatActivity() {
                 croppedBitmap = cropped
                 binding.ivPreview.setImageBitmap(cropped)
                 showPreviewMode()
-                Toast.makeText(this, "裁剪确认完成", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "操作完成", Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this, "裁剪失败，请确保裁剪区域有效", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "操作失败，请确保区域有效", Toast.LENGTH_SHORT).show()
             }
         } ?: run {
             Toast.makeText(this, "请先选择一张图片", Toast.LENGTH_SHORT).show()
@@ -277,17 +460,16 @@ class MainActivity : AppCompatActivity() {
         croppedBitmap?.let {
             saveBitmapToGallery(it)
         } ?: run {
-            Toast.makeText(this, "请先确认裁剪", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "请先确认操作", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun saveBitmapToGallery(bitmap: Bitmap) {
         val timeStamp: String = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
-        val displayName = "CROP_$timeStamp"
+        val displayName = "EDIT_$timeStamp"
         val mimeType = "image/jpeg"
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            // Android 10+ 使用 MediaStore API
             val contentValues = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
                 put(MediaStore.Images.Media.MIME_TYPE, mimeType)
@@ -322,7 +504,6 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "保存失败，无法创建文件", Toast.LENGTH_SHORT).show()
             }
         } else {
-            // Android 9 及以下版本
             try {
                 val storageDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
                 if (!storageDir.exists()) {
@@ -334,7 +515,6 @@ class MainActivity : AppCompatActivity() {
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
                 outputStream.close()
 
-                // 通知相册更新
                 val uri = Uri.fromFile(imageFile)
                 notifyGallery(uri)
 
