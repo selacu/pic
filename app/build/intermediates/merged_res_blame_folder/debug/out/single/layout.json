@@ -2,5 +2,9 @@
     {
         "merged": "com.example.helloandroid.app-mergeDebugResources-30:/layout/activity_main.xml",
         "source": "com.example.helloandroid.app-main-33:/layout/activity_main.xml"
+    },
+    {
+        "merged": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-mergeDebugResources-30:\\layout\\activity_main.xml",
+        "source": "C:\\Users\\admin\\.gradle\\daemon\\8.9\\com.example.helloandroid.app-main-33:\\layout\\activity_main.xml"
     }
 ]
