@@ -22,6 +22,7 @@ id btnColor
 id btnConfirm
 id btnCrop
 id btnEraser
+id btnFontSelect
 id btnGallery
 id btnPerspective
 id btnResetBrightness
@@ -36,10 +37,14 @@ id btnSubOption2
 id btnSubOption3
 id btnSubOption4
 id btnSubOption5
+id btnText
+id btnTextCancel
+id btnTextConfirm
 id buttonOptionScrollView
 id colorPanel
 id cropImageView
 id eraserPanel
+id etTextInput
 id fabConfirm
 id grayscaleSubPanel
 id ivPlaceholder
@@ -50,9 +55,11 @@ id seekBarBrightness
 id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
+id seekBarTextSize
 id seekBarWarmth
 id subOptionContainer
 id subOptionPanel
+id textPanel
 id tvBrightnessLabel
 id tvBrightnessValue
 id tvEraserSizeLabel
@@ -61,6 +68,7 @@ id tvGrayscaleLabel
 id tvGrayscaleValue
 id tvSaturationLabel
 id tvSaturationValue
+id tvTextSizeValue
 id tvWarmthLabel
 id tvWarmthValue
 id warmthSubPanel

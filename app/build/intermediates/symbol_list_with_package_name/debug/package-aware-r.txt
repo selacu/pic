@@ -3194,6 +3194,7 @@ id btnColor
 id btnConfirm
 id btnCrop
 id btnEraser
+id btnFontSelect
 id btnGallery
 id btnPerspective
 id btnResetBrightness
@@ -3208,6 +3209,9 @@ id btnSubOption2
 id btnSubOption3
 id btnSubOption4
 id btnSubOption5
+id btnText
+id btnTextCancel
+id btnTextConfirm
 id buttonOptionScrollView
 id buttonPanel
 id cache_measures
@@ -3293,6 +3297,7 @@ id endToStart
 id enterAlways
 id enterAlwaysCollapsed
 id eraserPanel
+id etTextInput
 id exitUntilCollapsed
 id expand_activities_button
 id expanded_menu
@@ -3510,6 +3515,7 @@ id seekBarBrightness
 id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
+id seekBarTextSize
 id seekBarWarmth
 id select_dialog_listview
 id selected
@@ -3571,6 +3577,7 @@ id tag_window_insets_animation_callback
 id text
 id text2
 id textEnd
+id textPanel
 id textSpacerNoButtons
 id textSpacerNoTitle
 id textStart
@@ -3608,6 +3615,7 @@ id tvGrayscaleLabel
 id tvGrayscaleValue
 id tvSaturationLabel
 id tvSaturationValue
+id tvTextSizeValue
 id tvWarmthLabel
 id tvWarmthValue
 id unchecked

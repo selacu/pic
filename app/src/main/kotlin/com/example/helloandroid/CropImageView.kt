@@ -115,6 +115,36 @@ class CropImageView @JvmOverloads constructor(
         val points: List<Float>,
         val size: Float
     )
+    
+    private data class TextBox(
+        var x: Float = 0f,
+        var y: Float = 0f,
+        var text: String = "请输入文字",
+        var textSize: Float = 30f,
+        var fontStyle: Int = 0,
+        var textColor: Int = 0xFFFFFFFF.toInt(),
+        var backgroundColor: Int = 0x80000000.toInt(),
+        var width: Float = 0f,
+        var height: Float = 0f
+    )
+    
+    private var currentTextBox: TextBox? = null
+    private var confirmedTextBoxes = mutableListOf<TextBox>()
+    private var isDraggingTextBox = false
+    private var lastTextTouchX = 0f
+    private var lastTextTouchY = 0f
+    
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val textConfirmPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private const val TOUCH_MODE_TEXT = 7
+    
+    private const val FONT_STYLE_NORMAL = 0
+    private const val FONT_STYLE_BOLD = 1
+    private const val FONT_STYLE_ITALIC = 2
+    private const val FONT_STYLE_BOLD_ITALIC = 3
+    private const val FONT_STYLE_MONOSPACE = 4
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -138,6 +168,7 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_BRIGHTNESS = 4
         const val OPERATION_MODE_COLOR = 5
         const val OPERATION_MODE_ERASER = 6
+        const val OPERATION_MODE_TEXT = 7
         
         const val MIN_BRIGHTNESS = -100f
         const val MAX_BRIGHTNESS = 100f
@@ -186,6 +217,23 @@ class CropImageView @JvmOverloads constructor(
         eraserPaint.style = Paint.Style.FILL
         eraserPaint.color = 0xFFFFFFFF.toInt()
         eraserPaint.isAntiAlias = true
+        
+        textPaint.textSize = 30f
+        textPaint.color = 0xFFFFFFFF.toInt()
+        textPaint.isAntiAlias = true
+        
+        textFramePaint.style = Paint.Style.STROKE
+        textFramePaint.color = 0xFFFFFFFF.toInt()
+        textFramePaint.strokeWidth = 2f
+        textFramePaint.isAntiAlias = true
+        
+        textBackgroundPaint.style = Paint.Style.FILL
+        textBackgroundPaint.color = 0x80000000.toInt()
+        textBackgroundPaint.isAntiAlias = true
+        
+        textConfirmPaint.style = Paint.Style.FILL
+        textConfirmPaint.color = 0xFF4CAF50.toInt()
+        textConfirmPaint.isAntiAlias = true
     }
 
     fun setImageBitmap(bitmap: Bitmap?) {
@@ -455,6 +503,118 @@ class CropImageView @JvmOverloads constructor(
         return null
     }
     
+    fun createTextBox() {
+        currentTextBox = TextBox(
+            x = width / 2f,
+            y = height / 2f,
+            text = "请输入文字",
+            textSize = 30f,
+            fontStyle = FONT_STYLE_NORMAL
+        )
+        invalidate()
+    }
+    
+    fun setTextContent(text: String) {
+        currentTextBox?.let { textBox ->
+            textBox.text = text
+            invalidate()
+        }
+    }
+    
+    fun setTextSize(size: Float) {
+        currentTextBox?.let { textBox ->
+            textBox.textSize = size
+            invalidate()
+        }
+    }
+    
+    fun setFontStyle(style: Int) {
+        currentTextBox?.let { textBox ->
+            textBox.fontStyle = style.coerceIn(0, 4)
+            invalidate()
+        }
+    }
+    
+    fun confirmTextEdit() {
+        currentTextBox?.let { textBox ->
+            confirmedTextBoxes.add(textBox)
+            currentTextBox = null
+            invalidate()
+        }
+    }
+    
+    fun cancelTextEdit() {
+        currentTextBox = null
+        invalidate()
+    }
+    
+    fun resetText() {
+        confirmedTextBoxes.clear()
+        currentTextBox = null
+        invalidate()
+    }
+    
+    fun getBitmapWithText(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (confirmedTextBoxes.isEmpty()) {
+                return bitmap
+            }
+            return applyTextToBitmap(bitmap)
+        }
+        return null
+    }
+    
+    private fun applyTextToBitmap(bitmap: Bitmap): Bitmap {
+        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+        
+        val scaleValues = FloatArray(9)
+        displayMatrix.getValues(scaleValues)
+        val scaleX = Math.abs(scaleValues[Matrix.MSCALE_X])
+        val scaleY = Math.abs(scaleValues[Matrix.MSCALE_Y])
+        val averageScale = (scaleX + scaleY) / 2
+        
+        for (textBox in confirmedTextBoxes) {
+            val textPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            applyFontStyle(textPaint, textBox.fontStyle)
+            textPaint.textSize = if (averageScale > 0) textBox.textSize / averageScale else textBox.textSize
+            textPaint.color = textBox.textColor
+            
+            val textBounds = android.graphics.Rect()
+            textPaint.getTextBounds(textBox.text, 0, textBox.text.length, textBounds)
+            
+            val padding = if (averageScale > 0) 20f / averageScale else 20f
+            val textWidth = textBounds.width() + padding * 2
+            val textHeight = textBounds.height() + padding * 2
+            
+            val transformedPoints = floatArrayOf(textBox.x, textBox.y)
+            inverseMatrix.mapPoints(transformedPoints)
+            
+            val bitmapX = transformedPoints[0]
+            val bitmapY = transformedPoints[1]
+            
+            val left = bitmapX - textWidth / 2
+            val top = bitmapY - textHeight / 2
+            val right = left + textWidth
+            val bottom = top + textHeight
+            
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            bgPaint.style = Paint.Style.FILL
+            bgPaint.color = textBox.backgroundColor
+            
+            canvas.drawRect(left, top, right, bottom, bgPaint)
+            
+            val textDrawX = bitmapX - textBounds.exactCenterX()
+            val textDrawY = bitmapY - textBounds.exactCenterY()
+            canvas.drawText(textBox.text, textDrawX, textDrawY, textPaint)
+        }
+        
+        return result
+    }
+    
     private fun applyEraserToBitmap(bitmap: Bitmap): Bitmap {
         val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
@@ -691,7 +851,15 @@ class CropImageView @JvmOverloads constructor(
                     canvas.drawBitmap(bitmap, displayMatrix, paint)
                     drawEraserPaths(canvas)
                 }
+                OPERATION_MODE_TEXT -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    drawTextBoxes(canvas)
+                }
             }
+        }
+        
+        if (operationMode != OPERATION_MODE_TEXT && confirmedTextBoxes.isNotEmpty()) {
+            drawConfirmedTextBoxes(canvas)
         }
     }
     
@@ -702,6 +870,95 @@ class CropImageView @JvmOverloads constructor(
         
         currentEraserPath?.let { path ->
             drawEraserPath(canvas, path, eraserSize)
+        }
+    }
+    
+    private fun drawTextBoxes(canvas: Canvas) {
+        for (textBox in confirmedTextBoxes) {
+            drawTextBox(canvas, textBox, false)
+        }
+        
+        currentTextBox?.let { textBox ->
+            drawTextBox(canvas, textBox, true)
+        }
+    }
+    
+    private fun drawConfirmedTextBoxes(canvas: Canvas) {
+        for (textBox in confirmedTextBoxes) {
+            drawTextBox(canvas, textBox, false)
+        }
+    }
+    
+    private fun drawTextBox(canvas: Canvas, textBox: TextBox, isEditing: Boolean) {
+        val paint = Paint(textPaint)
+        applyFontStyle(paint, textBox.fontStyle)
+        paint.textSize = textBox.textSize
+        paint.color = textBox.textColor
+        
+        val textBounds = android.graphics.Rect()
+        paint.getTextBounds(textBox.text, 0, textBox.text.length, textBounds)
+        
+        val padding = 20f
+        val textWidth = textBounds.width() + padding * 2
+        val textHeight = textBounds.height() + padding * 2
+        
+        textBox.width = textWidth
+        textBox.height = textHeight
+        
+        val left = textBox.x - textWidth / 2
+        val top = textBox.y - textHeight / 2
+        val right = left + textWidth
+        val bottom = top + textHeight
+        
+        canvas.drawRect(left, top, right, bottom, textBackgroundPaint)
+        
+        if (isEditing) {
+            canvas.drawRect(left, top, right, bottom, textFramePaint)
+            
+            val handleRadius = 15f
+            val handleColor = 0xFF4CAF50.toInt()
+            val handlePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+            handlePaint.color = handleColor
+            handlePaint.style = Paint.Style.FILL
+            
+            canvas.drawCircle(left, top, handleRadius, handlePaint)
+            canvas.drawCircle(right, top, handleRadius, handlePaint)
+            canvas.drawCircle(left, bottom, handleRadius, handlePaint)
+            canvas.drawCircle(right, bottom, handleRadius, handlePaint)
+        }
+        
+        val textX = textBox.x - textBounds.exactCenterX()
+        val textY = textBox.y - textBounds.exactCenterY()
+        canvas.drawText(textBox.text, textX, textY, paint)
+    }
+    
+    private fun applyFontStyle(paint: Paint, fontStyle: Int) {
+        when (fontStyle) {
+            FONT_STYLE_NORMAL -> {
+                paint.typeface = android.graphics.Typeface.DEFAULT
+                paint.isFakeBoldText = false
+                paint.textSkewX = 0f
+            }
+            FONT_STYLE_BOLD -> {
+                paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                paint.isFakeBoldText = true
+                paint.textSkewX = 0f
+            }
+            FONT_STYLE_ITALIC -> {
+                paint.typeface = android.graphics.Typeface.DEFAULT
+                paint.isFakeBoldText = false
+                paint.textSkewX = -0.25f
+            }
+            FONT_STYLE_BOLD_ITALIC -> {
+                paint.typeface = android.graphics.Typeface.DEFAULT_BOLD
+                paint.isFakeBoldText = true
+                paint.textSkewX = -0.25f
+            }
+            FONT_STYLE_MONOSPACE -> {
+                paint.typeface = android.graphics.Typeface.MONOSPACE
+                paint.isFakeBoldText = false
+                paint.textSkewX = 0f
+            }
         }
     }
     
@@ -807,6 +1064,9 @@ class CropImageView @JvmOverloads constructor(
             OPERATION_MODE_ERASER -> {
                 return handleEraserModeTouch(event)
             }
+            OPERATION_MODE_TEXT -> {
+                return handleTextModeTouch(event)
+            }
             else -> {
                 return handleAllModeTouch(event)
             }
@@ -865,6 +1125,56 @@ class CropImageView @JvmOverloads constructor(
         }
 
         return true
+    }
+    
+    private fun handleTextModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val x = event.x
+        val y = event.y
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                if (currentTextBox?.let { isPointInTextBox(x, y, it) } == true) {
+                    touchMode = TOUCH_MODE_TEXT
+                    isDraggingTextBox = true
+                    lastTextTouchX = x
+                    lastTextTouchY = y
+                    invalidate()
+                }
+            }
+            
+            MotionEvent.ACTION_MOVE -> {
+                if (touchMode == TOUCH_MODE_TEXT && isDraggingTextBox) {
+                    currentTextBox?.let { textBox ->
+                        val dx = x - lastTextTouchX
+                        val dy = y - lastTextTouchY
+                        textBox.x += dx
+                        textBox.y += dy
+                        lastTextTouchX = x
+                        lastTextTouchY = y
+                        invalidate()
+                    }
+                }
+            }
+            
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (touchMode == TOUCH_MODE_TEXT) {
+                    isDraggingTextBox = false
+                }
+                resetTouchState()
+            }
+        }
+
+        return true
+    }
+    
+    private fun isPointInTextBox(x: Float, y: Float, textBox: TextBox): Boolean {
+        val left = textBox.x - textBox.width / 2
+        val top = textBox.y - textBox.height / 2
+        val right = left + textBox.width
+        val bottom = top + textBox.height
+        
+        return x >= left && x <= right && y >= top && y <= bottom
     }
     
     private fun handleAllModeTouch(event: MotionEvent): Boolean {

@@ -38,6 +38,9 @@ class MainActivity : AppCompatActivity() {
     private var activeSubOptionButton: View? = null
     private var currentColorSubMode = COLOR_SUB_MODE_NONE
     
+    private var currentFontIndex = 0
+    private var currentTextSize = DEFAULT_TEXT_SIZE
+    
     companion object {
         private const val MODE_NONE = 0
         private const val MODE_CROP = 1
@@ -46,11 +49,23 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_PERSPECTIVE = 4
         private const val MODE_COLOR = 5
         private const val MODE_ERASER = 6
+        private const val MODE_TEXT = 7
         
         private const val COLOR_SUB_MODE_NONE = 0
         private const val COLOR_SUB_MODE_SATURATION = 1
         private const val COLOR_SUB_MODE_WARMTH = 2
         private const val COLOR_SUB_MODE_GRAYSCALE = 3
+        
+        private val FONTS = arrayOf(
+            "默认",
+            "粗体",
+            "斜体",
+            "粗斜体",
+            "等宽"
+        )
+        
+        private const val DEFAULT_TEXT_SIZE = 30
+        private const val DEFAULT_TEXT = "请输入文字"
     }
 
     private val requestPermissionLauncher =
@@ -124,6 +139,10 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnPerspective.setOnClickListener {
             switchMode(MODE_PERSPECTIVE)
+        }
+        
+        binding.btnText.setOnClickListener {
+            switchMode(MODE_TEXT)
         }
         
         binding.btnCancel.setOnClickListener {
@@ -256,6 +275,36 @@ class MainActivity : AppCompatActivity() {
             binding.tvEraserSizeValue.text = "20"
             Toast.makeText(this, "笔触大小已重置", Toast.LENGTH_SHORT).show()
         }
+        
+        binding.btnFontSelect.setOnClickListener {
+            showFontSelector()
+        }
+        
+        binding.seekBarTextSize.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                currentTextSize = if (progress < 10) 10 else progress
+                binding.tvTextSizeValue.text = currentTextSize.toString()
+                binding.cropImageView.setTextSize(currentTextSize.toFloat())
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnTextCancel.setOnClickListener {
+            binding.cropImageView.cancelTextEdit()
+            resetToCropMode()
+        }
+        
+        binding.btnTextConfirm.setOnClickListener {
+            val text = binding.etTextInput.text.toString().trim()
+            if (text.isNotEmpty()) {
+                binding.cropImageView.setTextContent(text)
+            }
+            binding.cropImageView.confirmTextEdit()
+            resetToCropMode()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -369,6 +418,10 @@ class MainActivity : AppCompatActivity() {
                 showPerspectiveSubOptions()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_PERSPECTIVE)
             }
+            MODE_TEXT -> {
+                showTextSubOptions()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_TEXT)
+            }
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
@@ -381,6 +434,7 @@ class MainActivity : AppCompatActivity() {
         binding.brightnessPanel.visibility = View.GONE
         binding.colorPanel.visibility = View.GONE
         binding.eraserPanel.visibility = View.GONE
+        binding.textPanel.visibility = View.GONE
     }
     
     private fun resetSubOptionButtonStyles() {
@@ -468,6 +522,35 @@ class MainActivity : AppCompatActivity() {
         val currentEraserSize = binding.cropImageView.getEraserSize().toInt()
         binding.seekBarEraserSize.progress = currentEraserSize
         binding.tvEraserSizeValue.text = currentEraserSize.toString()
+    }
+    
+    private fun showTextSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.textPanel.visibility = View.VISIBLE
+        
+        binding.btnFontSelect.text = FONTS[currentFontIndex]
+        binding.seekBarTextSize.progress = currentTextSize
+        binding.tvTextSizeValue.text = currentTextSize.toString()
+        binding.etTextInput.setText(DEFAULT_TEXT)
+        
+        binding.cropImageView.createTextBox()
+    }
+    
+    private fun showFontSelector() {
+        val listPopupWindow = ListPopupWindow(this)
+        val adapter = ArrayAdapter(this, android.R.layout.simple_list_item_1, FONTS)
+        listPopupWindow.setAdapter(adapter)
+        listPopupWindow.anchorView = binding.btnFontSelect
+        listPopupWindow.setModal(true)
+        
+        listPopupWindow.setOnItemClickListener { _, _, position, _ ->
+            currentFontIndex = position
+            binding.btnFontSelect.text = FONTS[position]
+            binding.cropImageView.setFontStyle(position)
+            listPopupWindow.dismiss()
+        }
+        
+        listPopupWindow.show()
     }
     
     private fun handleSubOptionClick(optionIndex: Int) {
@@ -643,6 +726,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnColor.visibility = View.VISIBLE
         binding.btnEraser.visibility = View.VISIBLE
         binding.btnPerspective.visibility = View.VISIBLE
+        binding.btnText.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
         binding.fabConfirm.visibility = View.GONE
@@ -690,6 +774,9 @@ class MainActivity : AppCompatActivity() {
                 }
                 MODE_ERASER -> {
                     binding.cropImageView.getBitmapWithEraser()
+                }
+                MODE_TEXT -> {
+                    binding.cropImageView.getBitmapWithText()
                 }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
