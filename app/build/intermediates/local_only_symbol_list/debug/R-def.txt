@@ -21,6 +21,7 @@ id btnCrop
 id btnGallery
 id btnPerspective
 id btnRotate
+id btnSave
 id btnSubOption1
 id btnSubOption2
 id btnSubOption3

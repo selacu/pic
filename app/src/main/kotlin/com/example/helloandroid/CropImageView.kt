@@ -81,6 +81,8 @@ class CropImageView @JvmOverloads constructor(
     private val perspectiveHandleRadius = 25f
     private var activePerspectiveHandle = -1
     private val perspectiveLinePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    
+    private var operationMode = OPERATION_MODE_ALL
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -96,6 +98,11 @@ class CropImageView @JvmOverloads constructor(
         const val PERSPECTIVE_MODE_HORIZONTAL = 2
         const val PERSPECTIVE_MODE_VERTICAL = 3
         const val PERSPECTIVE_MODE_CENTER = 4
+        
+        const val OPERATION_MODE_ALL = 0
+        const val OPERATION_MODE_CROP = 1
+        const val OPERATION_MODE_ROTATE = 2
+        const val OPERATION_MODE_PERSPECTIVE = 3
     }
 
     init {
@@ -195,6 +202,20 @@ class CropImageView @JvmOverloads constructor(
     
     fun isPerspectiveEnabled(): Boolean {
         return perspectiveMode != PERSPECTIVE_MODE_NONE
+    }
+    
+    fun setOperationMode(mode: Int) {
+        operationMode = mode
+        invalidate()
+    }
+    
+    fun getOperationMode(): Int {
+        return operationMode
+    }
+    
+    fun resetOperationMode() {
+        operationMode = OPERATION_MODE_ALL
+        invalidate()
     }
 
     private fun resetTransform() {
@@ -327,17 +348,41 @@ class CropImageView @JvmOverloads constructor(
         super.onDraw(canvas)
 
         originalBitmap?.let { bitmap ->
-            if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
-                val tempMatrix = Matrix()
-                tempMatrix.set(displayMatrix)
-                tempMatrix.postConcat(perspectiveMatrix)
-                canvas.drawBitmap(bitmap, tempMatrix, paint)
-                drawPerspectiveHandles(canvas)
-            } else {
-                canvas.drawBitmap(bitmap, displayMatrix, paint)
-                drawCropOverlay(canvas)
-                drawCropFrame(canvas)
-                drawCorners(canvas)
+            when (operationMode) {
+                OPERATION_MODE_ALL -> {
+                    if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                        val tempMatrix = Matrix()
+                        tempMatrix.set(displayMatrix)
+                        tempMatrix.postConcat(perspectiveMatrix)
+                        canvas.drawBitmap(bitmap, tempMatrix, paint)
+                        drawPerspectiveHandles(canvas)
+                    } else {
+                        canvas.drawBitmap(bitmap, displayMatrix, paint)
+                        drawCropOverlay(canvas)
+                        drawCropFrame(canvas)
+                        drawCorners(canvas)
+                    }
+                }
+                OPERATION_MODE_CROP -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    drawCropOverlay(canvas)
+                    drawCropFrame(canvas)
+                    drawCorners(canvas)
+                }
+                OPERATION_MODE_ROTATE -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, paint)
+                }
+                OPERATION_MODE_PERSPECTIVE -> {
+                    if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                        val tempMatrix = Matrix()
+                        tempMatrix.set(displayMatrix)
+                        tempMatrix.postConcat(perspectiveMatrix)
+                        canvas.drawBitmap(bitmap, tempMatrix, paint)
+                        drawPerspectiveHandles(canvas)
+                    } else {
+                        canvas.drawBitmap(bitmap, displayMatrix, paint)
+                    }
+                }
             }
         }
     }
@@ -407,6 +452,30 @@ class CropImageView @JvmOverloads constructor(
         val pointerIndex = event.actionIndex
         val pointerId = event.getPointerId(pointerIndex)
 
+        when (operationMode) {
+            OPERATION_MODE_ALL -> {
+                return handleAllModeTouch(event)
+            }
+            OPERATION_MODE_CROP -> {
+                return handleCropModeTouch(event)
+            }
+            OPERATION_MODE_ROTATE -> {
+                return handleRotateModeTouch(event)
+            }
+            OPERATION_MODE_PERSPECTIVE -> {
+                return handlePerspectiveModeTouch(event)
+            }
+            else -> {
+                return handleAllModeTouch(event)
+            }
+        }
+    }
+    
+    private fun handleAllModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val pointerIndex = event.actionIndex
+        val pointerId = event.getPointerId(pointerIndex)
+
         when (action) {
             MotionEvent.ACTION_DOWN -> {
                 val x = event.x
@@ -467,71 +536,11 @@ class CropImageView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_MOVE -> {
-                when (touchMode) {
-                    TOUCH_MODE_PERSPECTIVE -> {
-                        val x = event.x
-                        val y = event.y
-                        handlePerspectiveTransform(x, y)
-                        lastTouchX = x
-                        lastTouchY = y
-                        invalidate()
-                    }
-                    
-                    TOUCH_MODE_CROP -> {
-                        val x = event.x
-                        val y = event.y
-                        handleCropResize(x, y)
-                        lastTouchX = x
-                        lastTouchY = y
-                        invalidate()
-                    }
-
-                    TOUCH_MODE_SCALE -> {
-                        scaleGestureDetector.onTouchEvent(event)
-                    }
-
-                    TOUCH_MODE_ROTATE -> {
-                        if (event.pointerCount >= 2) {
-                            val currentRotation = getAngleBetweenPointers(event)
-                            val deltaRotation = currentRotation - initialRotation
-                            rotationDegrees += deltaRotation
-                            if (rotationDegrees < 0) {
-                                rotationDegrees += 360
-                            } else if (rotationDegrees >= 360) {
-                                rotationDegrees -= 360
-                            }
-                            initialRotation = currentRotation
-                            updateMatrix()
-                            scaleGestureDetector.onTouchEvent(event)
-                            invalidate()
-                        }
-                    }
-
-                    TOUCH_MODE_DRAG -> {
-                        if (isDraggingFrame) {
-                            val dx = event.x - lastTouchX
-                            val dy = event.y - lastTouchY
-                            moveCropFrame(dx, dy)
-                        } else {
-                            val dx = event.x - lastTouchX
-                            val dy = event.y - lastTouchY
-                            translateX += dx
-                            translateY += dy
-                            updateMatrix()
-                        }
-                        lastTouchX = event.x
-                        lastTouchY = event.y
-                        invalidate()
-                    }
-                }
+                handleMoveEvent(event)
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                touchMode = TOUCH_MODE_NONE
-                activePointerId = INVALID_POINTER_ID
-                activeCorner = -1
-                activePerspectiveHandle = -1
-                isDraggingFrame = false
+                resetTouchState()
             }
 
             MotionEvent.ACTION_POINTER_UP -> {
@@ -545,6 +554,234 @@ class CropImageView @JvmOverloads constructor(
         }
 
         return true
+    }
+    
+    private fun handleCropModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val pointerIndex = event.actionIndex
+        val pointerId = event.getPointerId(pointerIndex)
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                val x = event.x
+                val y = event.y
+                
+                activeCorner = getTouchedCorner(x, y)
+                if (activeCorner >= 0) {
+                    touchMode = TOUCH_MODE_CROP
+                    lastTouchX = x
+                    lastTouchY = y
+                } else {
+                    if (isPointInCropFrame(x, y)) {
+                        touchMode = TOUCH_MODE_DRAG
+                        isDraggingFrame = true
+                    } else {
+                        touchMode = TOUCH_MODE_NONE
+                    }
+                    
+                    lastTouchX = x
+                    lastTouchY = y
+                    activePointerId = pointerId
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                when (touchMode) {
+                    TOUCH_MODE_CROP -> {
+                        val x = event.x
+                        val y = event.y
+                        handleCropResize(x, y)
+                        lastTouchX = x
+                        lastTouchY = y
+                        invalidate()
+                    }
+                    TOUCH_MODE_DRAG -> {
+                        if (isDraggingFrame) {
+                            val dx = event.x - lastTouchX
+                            val dy = event.y - lastTouchY
+                            moveCropFrame(dx, dy)
+                            lastTouchX = event.x
+                            lastTouchY = event.y
+                            invalidate()
+                        }
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                resetTouchState()
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+            }
+        }
+
+        return true
+    }
+    
+    private fun handleRotateModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val pointerIndex = event.actionIndex
+        val pointerId = event.getPointerId(pointerIndex)
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                val x = event.x
+                val y = event.y
+                touchMode = TOUCH_MODE_DRAG
+                isDraggingFrame = false
+                lastTouchX = x
+                lastTouchY = y
+                activePointerId = pointerId
+            }
+
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (pointerIndex == 1) {
+                    if (isRotationEnabled) {
+                        touchMode = TOUCH_MODE_ROTATE
+                        initialRotation = getAngleBetweenPointers(event)
+                    } else {
+                        touchMode = TOUCH_MODE_SCALE
+                    }
+                    activePointerId = pointerId
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                handleMoveEvent(event)
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                resetTouchState()
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+                if (pointerId == activePointerId) {
+                    val newPointerIndex = if (pointerIndex == 0) 1 else 0
+                    lastTouchX = event.getX(newPointerIndex)
+                    lastTouchY = event.getY(newPointerIndex)
+                    activePointerId = event.getPointerId(newPointerIndex)
+                }
+            }
+        }
+
+        return true
+    }
+    
+    private fun handlePerspectiveModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val pointerIndex = event.actionIndex
+        val pointerId = event.getPointerId(pointerIndex)
+
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                val x = event.x
+                val y = event.y
+                
+                if (perspectiveMode != PERSPECTIVE_MODE_NONE) {
+                    activePerspectiveHandle = getTouchedPerspectiveHandle(x, y)
+                    if (activePerspectiveHandle >= 0) {
+                        touchMode = TOUCH_MODE_PERSPECTIVE
+                        lastTouchX = x
+                        lastTouchY = y
+                    } else {
+                        touchMode = TOUCH_MODE_NONE
+                    }
+                } else {
+                    touchMode = TOUCH_MODE_NONE
+                }
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                when (touchMode) {
+                    TOUCH_MODE_PERSPECTIVE -> {
+                        val x = event.x
+                        val y = event.y
+                        handlePerspectiveTransform(x, y)
+                        lastTouchX = x
+                        lastTouchY = y
+                        invalidate()
+                    }
+                }
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                resetTouchState()
+            }
+
+            MotionEvent.ACTION_POINTER_UP -> {
+            }
+        }
+
+        return true
+    }
+    
+    private fun handleMoveEvent(event: MotionEvent) {
+        when (touchMode) {
+            TOUCH_MODE_PERSPECTIVE -> {
+                val x = event.x
+                val y = event.y
+                handlePerspectiveTransform(x, y)
+                lastTouchX = x
+                lastTouchY = y
+                invalidate()
+            }
+            
+            TOUCH_MODE_CROP -> {
+                val x = event.x
+                val y = event.y
+                handleCropResize(x, y)
+                lastTouchX = x
+                lastTouchY = y
+                invalidate()
+            }
+
+            TOUCH_MODE_SCALE -> {
+                scaleGestureDetector.onTouchEvent(event)
+            }
+
+            TOUCH_MODE_ROTATE -> {
+                if (event.pointerCount >= 2) {
+                    val currentRotation = getAngleBetweenPointers(event)
+                    val deltaRotation = currentRotation - initialRotation
+                    rotationDegrees += deltaRotation
+                    if (rotationDegrees < 0) {
+                        rotationDegrees += 360
+                    } else if (rotationDegrees >= 360) {
+                        rotationDegrees -= 360
+                    }
+                    initialRotation = currentRotation
+                    updateMatrix()
+                    scaleGestureDetector.onTouchEvent(event)
+                    invalidate()
+                }
+            }
+
+            TOUCH_MODE_DRAG -> {
+                if (isDraggingFrame) {
+                    val dx = event.x - lastTouchX
+                    val dy = event.y - lastTouchY
+                    moveCropFrame(dx, dy)
+                } else {
+                    val dx = event.x - lastTouchX
+                    val dy = event.y - lastTouchY
+                    translateX += dx
+                    translateY += dy
+                    updateMatrix()
+                }
+                lastTouchX = event.x
+                lastTouchY = event.y
+                invalidate()
+            }
+        }
+    }
+    
+    private fun resetTouchState() {
+        touchMode = TOUCH_MODE_NONE
+        activePointerId = INVALID_POINTER_ID
+        activeCorner = -1
+        activePerspectiveHandle = -1
+        isDraggingFrame = false
     }
 
     private fun getAngleBetweenPointers(event: MotionEvent): Float {

@@ -45,6 +45,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnRotate;
 
   @NonNull
+  public final Button btnSave;
+
+  @NonNull
   public final Button btnSubOption1;
 
   @NonNull
@@ -83,8 +86,8 @@ public final class ActivityMainBinding implements ViewBinding {
   private ActivityMainBinding(@NonNull ConstraintLayout rootView, @NonNull Button btnCamera,
       @NonNull Button btnCancel, @NonNull Button btnConfirm, @NonNull Button btnCrop,
       @NonNull Button btnGallery, @NonNull Button btnPerspective, @NonNull Button btnRotate,
-      @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
-      @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
+      @NonNull Button btnSave, @NonNull Button btnSubOption1, @NonNull Button btnSubOption2,
+      @NonNull Button btnSubOption3, @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
       @NonNull CropImageView cropImageView, @NonNull FloatingActionButton fabConfirm,
       @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
       @NonNull LinearLayout subOptionContainer, @NonNull LinearLayout subOptionPanel) {
@@ -96,6 +99,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnGallery = btnGallery;
     this.btnPerspective = btnPerspective;
     this.btnRotate = btnRotate;
+    this.btnSave = btnSave;
     this.btnSubOption1 = btnSubOption1;
     this.btnSubOption2 = btnSubOption2;
     this.btnSubOption3 = btnSubOption3;
@@ -179,6 +183,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnSave;
+      Button btnSave = ViewBindings.findChildViewById(rootView, id);
+      if (btnSave == null) {
+        break missingId;
+      }
+
       id = R.id.btnSubOption1;
       Button btnSubOption1 = ViewBindings.findChildViewById(rootView, id);
       if (btnSubOption1 == null) {
@@ -252,7 +262,7 @@ public final class ActivityMainBinding implements ViewBinding {
       }
 
       return new ActivityMainBinding((ConstraintLayout) rootView, btnCamera, btnCancel, btnConfirm,
-          btnCrop, btnGallery, btnPerspective, btnRotate, btnSubOption1, btnSubOption2,
+          btnCrop, btnGallery, btnPerspective, btnRotate, btnSave, btnSubOption1, btnSubOption2,
           btnSubOption3, btnSubOption4, btnSubOption5, cropImageView, fabConfirm, ivPlaceholder,
           ivPreview, navBar, subOptionContainer, subOptionPanel);
     }

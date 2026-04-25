@@ -132,6 +132,10 @@ class MainActivity : AppCompatActivity() {
         binding.btnSubOption5.setOnClickListener {
             handleSubOptionClick(5)
         }
+        
+        binding.btnSave.setOnClickListener {
+            saveCurrentImage()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -218,13 +222,16 @@ class MainActivity : AppCompatActivity() {
             MODE_CROP -> {
                 showCropSubOptions()
                 binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_CROP)
             }
             MODE_ROTATE -> {
                 showRotateSubOptions()
                 binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_ROTATE)
             }
             MODE_PERSPECTIVE -> {
                 showPerspectiveSubOptions()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_PERSPECTIVE)
             }
         }
         
@@ -393,6 +400,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnConfirm.visibility = View.GONE
         binding.subOptionPanel.visibility = View.GONE
         binding.fabConfirm.visibility = View.GONE
+        binding.btnSave.visibility = View.GONE
         
         currentMode = MODE_NONE
         currentBitmap = null
@@ -412,11 +420,13 @@ class MainActivity : AppCompatActivity() {
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
         binding.fabConfirm.visibility = View.GONE
+        binding.btnSave.visibility = View.VISIBLE
         
         currentMode = MODE_NONE
         binding.subOptionPanel.visibility = View.GONE
         
         binding.cropImageView.resetPerspective()
+        binding.cropImageView.resetOperationMode()
     }
     
     private fun resetToCropMode() {
@@ -438,16 +448,18 @@ class MainActivity : AppCompatActivity() {
         binding.btnConfirm.visibility = View.GONE
         binding.subOptionPanel.visibility = View.GONE
         binding.fabConfirm.visibility = View.GONE
+        binding.btnSave.visibility = View.VISIBLE
     }
 
     private fun confirmCrop() {
         currentBitmap?.let {
-            val cropped = binding.cropImageView.getCroppedBitmap()
-            if (cropped != null) {
-                croppedBitmap = cropped
-                binding.ivPreview.setImageBitmap(cropped)
-                showPreviewMode()
-                Toast.makeText(this, "操作完成", Toast.LENGTH_SHORT).show()
+            val resultBitmap = binding.cropImageView.getCroppedBitmap()
+            if (resultBitmap != null) {
+                currentBitmap = resultBitmap
+                croppedBitmap = resultBitmap
+                binding.cropImageView.setImageBitmap(resultBitmap)
+                showCropMode()
+                Toast.makeText(this, "操作完成，可以继续进行其他编辑", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "操作失败，请确保区域有效", Toast.LENGTH_SHORT).show()
             }
@@ -456,11 +468,11 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveCroppedImage() {
-        croppedBitmap?.let {
+    private fun saveCurrentImage() {
+        currentBitmap?.let {
             saveBitmapToGallery(it)
         } ?: run {
-            Toast.makeText(this, "请先确认操作", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "请先选择或编辑一张图片", Toast.LENGTH_SHORT).show()
         }
     }
 
