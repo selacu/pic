@@ -3203,6 +3203,10 @@ id btnFilterGaussianBlur
 id btnFilterVintage
 id btnFontSelect
 id btnGallery
+id btnMagicWand
+id btnMagicWandCancel
+id btnMagicWandConfirm
+id btnMagicWandReset
 id btnPerspective
 id btnResetBrightness
 id btnResetEraserSize
@@ -3382,6 +3386,7 @@ id linear
 id listMode
 id list_item
 id m3_side_sheet
+id magicWandPanel
 id marquee
 id masked
 id match_constraint
@@ -3535,6 +3540,7 @@ id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
 id seekBarTextSize
+id seekBarTolerance
 id seekBarWarmth
 id select_dialog_listview
 id selected
@@ -3636,6 +3642,7 @@ id tvGrayscaleValue
 id tvSaturationLabel
 id tvSaturationValue
 id tvTextSizeValue
+id tvToleranceValue
 id tvWarmthLabel
 id tvWarmthValue
 id unchecked

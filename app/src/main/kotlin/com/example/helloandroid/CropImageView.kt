@@ -159,6 +159,12 @@ class CropImageView @JvmOverloads constructor(
     private var previewFilterBitmap: Bitmap? = null
     private val filterPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val vintageMatrix = ColorMatrix()
+    
+    private var magicWandTolerance = DEFAULT_TOLERANCE
+    private var magicWandSelection: BooleanArray? = null
+    private var magicWandPreviewBitmap: Bitmap? = null
+    private val magicWandPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val magicWandOverlayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -185,6 +191,13 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_TEXT = 7
         const val OPERATION_MODE_FILTER = 8
         const val OPERATION_MODE_DRAW = 9
+        const val OPERATION_MODE_MAGIC_WAND = 10
+        
+        private const val TOUCH_MODE_MAGIC_WAND = 9
+        
+        const val MIN_TOLERANCE = 5f
+        const val MAX_TOLERANCE = 100f
+        const val DEFAULT_TOLERANCE = 30f
         
         const val FILTER_NONE = 0
         const val FILTER_GAUSSIAN_BLUR = 1
@@ -268,6 +281,14 @@ class CropImageView @JvmOverloads constructor(
         textConfirmPaint.style = Paint.Style.FILL
         textConfirmPaint.color = 0xFF4CAF50.toInt()
         textConfirmPaint.isAntiAlias = true
+        
+        magicWandPaint.style = Paint.Style.FILL
+        magicWandPaint.isAntiAlias = true
+        magicWandPaint.isFilterBitmap = true
+        
+        magicWandOverlayPaint.style = Paint.Style.FILL
+        magicWandOverlayPaint.color = 0x80FF4081.toInt()
+        magicWandOverlayPaint.isAntiAlias = true
     }
 
     fun setImageBitmap(bitmap: Bitmap?) {
@@ -962,11 +983,22 @@ class CropImageView @JvmOverloads constructor(
                     canvas.drawBitmap(bitmap, displayMatrix, paint)
                     drawDrawPaths(canvas)
                 }
+                OPERATION_MODE_MAGIC_WAND -> {
+                    drawMagicWandPreview(canvas, bitmap)
+                }
             }
         }
         
         if (operationMode != OPERATION_MODE_TEXT && confirmedTextBoxes.isNotEmpty()) {
             drawConfirmedTextBoxes(canvas)
+        }
+    }
+    
+    private fun drawMagicWandPreview(canvas: Canvas, bitmap: Bitmap) {
+        magicWandPreviewBitmap?.let { previewBitmap ->
+            canvas.drawBitmap(previewBitmap, displayMatrix, magicWandPaint)
+        } ?: run {
+            canvas.drawBitmap(bitmap, displayMatrix, paint)
         }
     }
     
@@ -1227,6 +1259,9 @@ class CropImageView @JvmOverloads constructor(
             }
             OPERATION_MODE_DRAW -> {
                 return handleDrawModeTouch(event)
+            }
+            OPERATION_MODE_MAGIC_WAND -> {
+                return handleMagicWandModeTouch(event)
             }
             else -> {
                 return handleAllModeTouch(event)
@@ -2582,5 +2617,190 @@ class CropImageView @JvmOverloads constructor(
                 bitmap
             }
         }
+    }
+    
+    fun setMagicWandTolerance(tolerance: Float) {
+        magicWandTolerance = tolerance.coerceIn(MIN_TOLERANCE, MAX_TOLERANCE)
+        if (magicWandSelection != null) {
+            updateMagicWandPreview()
+            invalidate()
+        }
+    }
+    
+    fun getMagicWandTolerance(): Float {
+        return magicWandTolerance
+    }
+    
+    fun resetMagicWand() {
+        magicWandTolerance = DEFAULT_TOLERANCE
+        magicWandSelection = null
+        magicWandPreviewBitmap?.recycle()
+        magicWandPreviewBitmap = null
+        invalidate()
+    }
+    
+    fun resetMagicWandSelection() {
+        magicWandSelection = null
+        magicWandPreviewBitmap?.recycle()
+        magicWandPreviewBitmap = null
+        invalidate()
+    }
+    
+    private fun updateMagicWandPreview() {
+        originalBitmap?.let { bitmap ->
+            magicWandPreviewBitmap?.recycle()
+            magicWandPreviewBitmap = null
+            
+            magicWandSelection?.let { selection ->
+                val previewBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                val canvas = Canvas(previewBitmap)
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                
+                for (i in selection.indices) {
+                    if (selection[i]) {
+                        pixels[i] = 0x00000000
+                    }
+                }
+                
+                previewBitmap.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                magicWandPreviewBitmap = previewBitmap
+            }
+        }
+    }
+    
+    fun getBitmapWithMagicWand(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            magicWandSelection?.let { selection ->
+                val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                
+                for (i in selection.indices) {
+                    if (selection[i]) {
+                        pixels[i] = 0x00000000
+                    }
+                }
+                
+                result.setPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                return result
+            }
+            
+            return bitmap
+        }
+        return null
+    }
+    
+    private fun performMagicWandSelection(bitmapX: Int, bitmapY: Int) {
+        originalBitmap?.let { bitmap ->
+            val width = bitmap.width
+            val height = bitmap.height
+            
+            if (bitmapX < 0 || bitmapX >= width || bitmapY < 0 || bitmapY >= height) {
+                return
+            }
+            
+            val pixels = IntArray(width * height)
+            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            
+            val targetPixel = pixels[bitmapY * width + bitmapX]
+            val targetR = (targetPixel shr 16) and 0xFF
+            val targetG = (targetPixel shr 8) and 0xFF
+            val targetB = targetPixel and 0xFF
+            
+            val selection = BooleanArray(width * height)
+            val toleranceSquared = (magicWandTolerance * 2.55f * magicWandTolerance * 2.55f).toInt()
+            
+            val queue = java.util.LinkedList<Pair<Int, Int>>()
+            queue.add(Pair(bitmapX, bitmapY))
+            selection[bitmapY * width + bitmapX] = true
+            
+            while (queue.isNotEmpty()) {
+                val (x, y) = queue.removeFirst()
+                
+                val neighbors = listOf(
+                    Pair(x - 1, y),
+                    Pair(x + 1, y),
+                    Pair(x, y - 1),
+                    Pair(x, y + 1)
+                )
+                
+                for ((nx, ny) in neighbors) {
+                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                        val index = ny * width + nx
+                        if (!selection[index]) {
+                            val pixel = pixels[index]
+                            val r = (pixel shr 16) and 0xFF
+                            val g = (pixel shr 8) and 0xFF
+                            val b = pixel and 0xFF
+                            
+                            val dr = r - targetR
+                            val dg = g - targetG
+                            val db = b - targetB
+                            
+                            val distSquared = dr * dr + dg * dg + db * db
+                            
+                            if (distSquared <= toleranceSquared) {
+                                selection[index] = true
+                                queue.add(Pair(nx, ny))
+                            }
+                        }
+                    }
+                }
+            }
+            
+            magicWandSelection = selection
+            updateMagicWandPreview()
+            invalidate()
+        }
+    }
+    
+    private fun handleMagicWandModeTouch(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        val x = event.x
+        val y = event.y
+        
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                val transformedPoints = floatArrayOf(x, y)
+                inverseMatrix.mapPoints(transformedPoints)
+                
+                val bitmapX = transformedPoints[0].toInt()
+                val bitmapY = transformedPoints[1].toInt()
+                
+                originalBitmap?.let { bitmap ->
+                    if (bitmapX >= 0 && bitmapX < bitmap.width && bitmapY >= 0 && bitmapY < bitmap.height) {
+                        performMagicWandSelection(bitmapX, bitmapY)
+                    }
+                }
+                
+                touchMode = TOUCH_MODE_MAGIC_WAND
+                return true
+            }
+            
+            MotionEvent.ACTION_MOVE -> {
+                if (touchMode == TOUCH_MODE_MAGIC_WAND) {
+                    val transformedPoints = floatArrayOf(x, y)
+                    inverseMatrix.mapPoints(transformedPoints)
+                    
+                    val bitmapX = transformedPoints[0].toInt()
+                    val bitmapY = transformedPoints[1].toInt()
+                    
+                    originalBitmap?.let { bitmap ->
+                        if (bitmapX >= 0 && bitmapX < bitmap.width && bitmapY >= 0 && bitmapY < bitmap.height) {
+                            performMagicWandSelection(bitmapX, bitmapY)
+                        }
+                    }
+                }
+                return true
+            }
+            
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                resetTouchState()
+                return true
+            }
+        }
+        
+        return false
     }
 }

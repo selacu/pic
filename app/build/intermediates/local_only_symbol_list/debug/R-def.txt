@@ -31,6 +31,10 @@ id btnFilterGaussianBlur
 id btnFilterVintage
 id btnFontSelect
 id btnGallery
+id btnMagicWand
+id btnMagicWandCancel
+id btnMagicWandConfirm
+id btnMagicWandReset
 id btnPerspective
 id btnResetBrightness
 id btnResetEraserSize
@@ -67,6 +71,7 @@ id filterPanel
 id grayscaleSubPanel
 id ivPlaceholder
 id ivPreview
+id magicWandPanel
 id navBar
 id saturationSubPanel
 id seekBarBrightness
@@ -75,6 +80,7 @@ id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
 id seekBarTextSize
+id seekBarTolerance
 id seekBarWarmth
 id subOptionContainer
 id subOptionPanel
@@ -89,6 +95,7 @@ id tvGrayscaleValue
 id tvSaturationLabel
 id tvSaturationValue
 id tvTextSizeValue
+id tvToleranceValue
 id tvWarmthLabel
 id tvWarmthValue
 id warmthSubPanel

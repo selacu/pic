@@ -49,6 +49,8 @@ class MainActivity : AppCompatActivity() {
     
     private var isFilterProcessing = false
     
+    private var currentTolerance = DEFAULT_TOLERANCE
+    
     companion object {
         private const val MODE_NONE = 0
         private const val MODE_CROP = 1
@@ -60,6 +62,9 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_TEXT = 7
         private const val MODE_FILTER = 8
         private const val MODE_DRAW = 9
+        private const val MODE_MAGIC_WAND = 10
+        
+        private const val DEFAULT_TOLERANCE = 30
         
         private const val COLOR_SUB_MODE_NONE = 0
         private const val COLOR_SUB_MODE_SATURATION = 1
@@ -161,6 +166,10 @@ class MainActivity : AppCompatActivity() {
         
         binding.btnDraw.setOnClickListener {
             switchMode(MODE_DRAW)
+        }
+        
+        binding.btnMagicWand.setOnClickListener {
+            switchMode(MODE_MAGIC_WAND)
         }
         
         binding.btnFilterGaussianBlur.setOnClickListener {
@@ -361,6 +370,32 @@ class MainActivity : AppCompatActivity() {
             
             override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
         })
+        
+        binding.seekBarTolerance.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                currentTolerance = if (progress < 5) 5 else progress
+                binding.tvToleranceValue.text = currentTolerance.toString()
+                binding.cropImageView.setMagicWandTolerance(currentTolerance.toFloat())
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnMagicWandReset.setOnClickListener {
+            binding.cropImageView.resetMagicWandSelection()
+            Toast.makeText(this, "已重置选择", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.btnMagicWandCancel.setOnClickListener {
+            binding.cropImageView.resetMagicWand()
+            resetToCropMode()
+        }
+        
+        binding.btnMagicWandConfirm.setOnClickListener {
+            confirmCrop()
+        }
     }
 
     private fun checkAndRequestPermissions() {
@@ -488,6 +523,11 @@ class MainActivity : AppCompatActivity() {
                 binding.cropImageView.resetPerspective()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_DRAW)
             }
+            MODE_MAGIC_WAND -> {
+                showMagicWandSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_MAGIC_WAND)
+            }
         }
         
         binding.subOptionPanel.visibility = View.VISIBLE
@@ -503,6 +543,7 @@ class MainActivity : AppCompatActivity() {
         binding.textPanel.visibility = View.GONE
         binding.filterPanel.visibility = View.GONE
         binding.drawPanel.visibility = View.GONE
+        binding.magicWandPanel.visibility = View.GONE
     }
     
     private fun resetFilterButtonStyles() {
@@ -873,6 +914,16 @@ class MainActivity : AppCompatActivity() {
         setupColorSelector()
     }
     
+    private fun showMagicWandSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.magicWandPanel.visibility = View.VISIBLE
+        
+        binding.cropImageView.resetMagicWand()
+        binding.cropImageView.setMagicWandTolerance(currentTolerance.toFloat())
+        binding.seekBarTolerance.progress = currentTolerance
+        binding.tvToleranceValue.text = currentTolerance.toString()
+    }
+    
     private fun setupColorSelector() {
         val colorViews = listOf(
             binding.colorRed,
@@ -1106,6 +1157,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnText.visibility = View.VISIBLE
         binding.btnFilter.visibility = View.VISIBLE
         binding.btnDraw.visibility = View.VISIBLE
+        binding.btnMagicWand.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
         binding.fabConfirm.visibility = View.GONE
@@ -1164,6 +1216,9 @@ class MainActivity : AppCompatActivity() {
                 MODE_DRAW -> {
                     binding.cropImageView.getBitmapWithDraw()
                 }
+                MODE_MAGIC_WAND -> {
+                    binding.cropImageView.getBitmapWithMagicWand()
+                }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
                 }
@@ -1184,6 +1239,8 @@ class MainActivity : AppCompatActivity() {
                     binding.cropImageView.resetFilter()
                 } else if (currentMode == MODE_DRAW) {
                     binding.cropImageView.resetDraw()
+                } else if (currentMode == MODE_MAGIC_WAND) {
+                    binding.cropImageView.resetMagicWand()
                 }
                 
                 showCropMode()

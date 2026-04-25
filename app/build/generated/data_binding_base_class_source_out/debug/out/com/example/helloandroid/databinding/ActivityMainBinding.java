@@ -79,6 +79,18 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnGallery;
 
   @NonNull
+  public final Button btnMagicWand;
+
+  @NonNull
+  public final Button btnMagicWandCancel;
+
+  @NonNull
+  public final Button btnMagicWandConfirm;
+
+  @NonNull
+  public final Button btnMagicWandReset;
+
+  @NonNull
   public final Button btnPerspective;
 
   @NonNull
@@ -187,6 +199,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final ImageView ivPreview;
 
   @NonNull
+  public final LinearLayout magicWandPanel;
+
+  @NonNull
   public final LinearLayout navBar;
 
   @NonNull
@@ -209,6 +224,9 @@ public final class ActivityMainBinding implements ViewBinding {
 
   @NonNull
   public final SeekBar seekBarTextSize;
+
+  @NonNull
+  public final SeekBar seekBarTolerance;
 
   @NonNull
   public final SeekBar seekBarWarmth;
@@ -253,6 +271,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final TextView tvTextSizeValue;
 
   @NonNull
+  public final TextView tvToleranceValue;
+
+  @NonNull
   public final TextView tvWarmthLabel;
 
   @NonNull
@@ -268,7 +289,9 @@ public final class ActivityMainBinding implements ViewBinding {
       @NonNull Button btnEraser, @NonNull Button btnFilter, @NonNull Button btnFilterCancel,
       @NonNull Button btnFilterConfirm, @NonNull Button btnFilterFisheye,
       @NonNull Button btnFilterGaussianBlur, @NonNull Button btnFilterVintage,
-      @NonNull Button btnFontSelect, @NonNull Button btnGallery, @NonNull Button btnPerspective,
+      @NonNull Button btnFontSelect, @NonNull Button btnGallery, @NonNull Button btnMagicWand,
+      @NonNull Button btnMagicWandCancel, @NonNull Button btnMagicWandConfirm,
+      @NonNull Button btnMagicWandReset, @NonNull Button btnPerspective,
       @NonNull Button btnResetBrightness, @NonNull Button btnResetEraserSize,
       @NonNull Button btnResetGrayscale, @NonNull Button btnResetSaturation,
       @NonNull Button btnResetWarmth, @NonNull Button btnRotate, @NonNull Button btnSave,
@@ -283,18 +306,20 @@ public final class ActivityMainBinding implements ViewBinding {
       @NonNull LinearLayout drawPanel, @NonNull LinearLayout eraserPanel,
       @NonNull EditText etTextInput, @NonNull FloatingActionButton fabConfirm,
       @NonNull LinearLayout filterPanel, @NonNull LinearLayout grayscaleSubPanel,
-      @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
+      @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview,
+      @NonNull LinearLayout magicWandPanel, @NonNull LinearLayout navBar,
       @NonNull LinearLayout saturationSubPanel, @NonNull SeekBar seekBarBrightness,
       @NonNull SeekBar seekBarDrawSize, @NonNull SeekBar seekBarEraserSize,
       @NonNull SeekBar seekBarGrayscale, @NonNull SeekBar seekBarSaturation,
-      @NonNull SeekBar seekBarTextSize, @NonNull SeekBar seekBarWarmth,
-      @NonNull LinearLayout subOptionContainer, @NonNull LinearLayout subOptionPanel,
-      @NonNull LinearLayout textPanel, @NonNull TextView tvBrightnessLabel,
-      @NonNull TextView tvBrightnessValue, @NonNull TextView tvDrawSizeValue,
-      @NonNull TextView tvEraserSizeLabel, @NonNull TextView tvEraserSizeValue,
-      @NonNull TextView tvGrayscaleLabel, @NonNull TextView tvGrayscaleValue,
-      @NonNull TextView tvSaturationLabel, @NonNull TextView tvSaturationValue,
-      @NonNull TextView tvTextSizeValue, @NonNull TextView tvWarmthLabel,
+      @NonNull SeekBar seekBarTextSize, @NonNull SeekBar seekBarTolerance,
+      @NonNull SeekBar seekBarWarmth, @NonNull LinearLayout subOptionContainer,
+      @NonNull LinearLayout subOptionPanel, @NonNull LinearLayout textPanel,
+      @NonNull TextView tvBrightnessLabel, @NonNull TextView tvBrightnessValue,
+      @NonNull TextView tvDrawSizeValue, @NonNull TextView tvEraserSizeLabel,
+      @NonNull TextView tvEraserSizeValue, @NonNull TextView tvGrayscaleLabel,
+      @NonNull TextView tvGrayscaleValue, @NonNull TextView tvSaturationLabel,
+      @NonNull TextView tvSaturationValue, @NonNull TextView tvTextSizeValue,
+      @NonNull TextView tvToleranceValue, @NonNull TextView tvWarmthLabel,
       @NonNull TextView tvWarmthValue, @NonNull LinearLayout warmthSubPanel) {
     this.rootView = rootView;
     this.brightnessPanel = brightnessPanel;
@@ -314,6 +339,10 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnFilterVintage = btnFilterVintage;
     this.btnFontSelect = btnFontSelect;
     this.btnGallery = btnGallery;
+    this.btnMagicWand = btnMagicWand;
+    this.btnMagicWandCancel = btnMagicWandCancel;
+    this.btnMagicWandConfirm = btnMagicWandConfirm;
+    this.btnMagicWandReset = btnMagicWandReset;
     this.btnPerspective = btnPerspective;
     this.btnResetBrightness = btnResetBrightness;
     this.btnResetEraserSize = btnResetEraserSize;
@@ -350,6 +379,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.grayscaleSubPanel = grayscaleSubPanel;
     this.ivPlaceholder = ivPlaceholder;
     this.ivPreview = ivPreview;
+    this.magicWandPanel = magicWandPanel;
     this.navBar = navBar;
     this.saturationSubPanel = saturationSubPanel;
     this.seekBarBrightness = seekBarBrightness;
@@ -358,6 +388,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.seekBarGrayscale = seekBarGrayscale;
     this.seekBarSaturation = seekBarSaturation;
     this.seekBarTextSize = seekBarTextSize;
+    this.seekBarTolerance = seekBarTolerance;
     this.seekBarWarmth = seekBarWarmth;
     this.subOptionContainer = subOptionContainer;
     this.subOptionPanel = subOptionPanel;
@@ -372,6 +403,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.tvSaturationLabel = tvSaturationLabel;
     this.tvSaturationValue = tvSaturationValue;
     this.tvTextSizeValue = tvTextSizeValue;
+    this.tvToleranceValue = tvToleranceValue;
     this.tvWarmthLabel = tvWarmthLabel;
     this.tvWarmthValue = tvWarmthValue;
     this.warmthSubPanel = warmthSubPanel;
@@ -503,6 +535,30 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnGallery;
       Button btnGallery = ViewBindings.findChildViewById(rootView, id);
       if (btnGallery == null) {
+        break missingId;
+      }
+
+      id = R.id.btnMagicWand;
+      Button btnMagicWand = ViewBindings.findChildViewById(rootView, id);
+      if (btnMagicWand == null) {
+        break missingId;
+      }
+
+      id = R.id.btnMagicWandCancel;
+      Button btnMagicWandCancel = ViewBindings.findChildViewById(rootView, id);
+      if (btnMagicWandCancel == null) {
+        break missingId;
+      }
+
+      id = R.id.btnMagicWandConfirm;
+      Button btnMagicWandConfirm = ViewBindings.findChildViewById(rootView, id);
+      if (btnMagicWandConfirm == null) {
+        break missingId;
+      }
+
+      id = R.id.btnMagicWandReset;
+      Button btnMagicWandReset = ViewBindings.findChildViewById(rootView, id);
+      if (btnMagicWandReset == null) {
         break missingId;
       }
 
@@ -722,6 +778,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.magicWandPanel;
+      LinearLayout magicWandPanel = ViewBindings.findChildViewById(rootView, id);
+      if (magicWandPanel == null) {
+        break missingId;
+      }
+
       id = R.id.navBar;
       LinearLayout navBar = ViewBindings.findChildViewById(rootView, id);
       if (navBar == null) {
@@ -767,6 +829,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.seekBarTextSize;
       SeekBar seekBarTextSize = ViewBindings.findChildViewById(rootView, id);
       if (seekBarTextSize == null) {
+        break missingId;
+      }
+
+      id = R.id.seekBarTolerance;
+      SeekBar seekBarTolerance = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarTolerance == null) {
         break missingId;
       }
 
@@ -854,6 +922,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvToleranceValue;
+      TextView tvToleranceValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvToleranceValue == null) {
+        break missingId;
+      }
+
       id = R.id.tvWarmthLabel;
       TextView tvWarmthLabel = ViewBindings.findChildViewById(rootView, id);
       if (tvWarmthLabel == null) {
@@ -875,18 +949,20 @@ public final class ActivityMainBinding implements ViewBinding {
       return new ActivityMainBinding((ConstraintLayout) rootView, brightnessPanel, btnBrightness,
           btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnDraw, btnEraser, btnFilter,
           btnFilterCancel, btnFilterConfirm, btnFilterFisheye, btnFilterGaussianBlur,
-          btnFilterVintage, btnFontSelect, btnGallery, btnPerspective, btnResetBrightness,
+          btnFilterVintage, btnFontSelect, btnGallery, btnMagicWand, btnMagicWandCancel,
+          btnMagicWandConfirm, btnMagicWandReset, btnPerspective, btnResetBrightness,
           btnResetEraserSize, btnResetGrayscale, btnResetSaturation, btnResetWarmth, btnRotate,
           btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4, btnSubOption5,
           btnText, btnTextCancel, btnTextConfirm, buttonOptionScrollView, colorBlack, colorBlue,
           colorGreen, colorOrange, colorPanel, colorPurple, colorRed, colorSelectorContainer,
           colorWhite, colorYellow, cropImageView, drawPanel, eraserPanel, etTextInput, fabConfirm,
-          filterPanel, grayscaleSubPanel, ivPlaceholder, ivPreview, navBar, saturationSubPanel,
-          seekBarBrightness, seekBarDrawSize, seekBarEraserSize, seekBarGrayscale,
-          seekBarSaturation, seekBarTextSize, seekBarWarmth, subOptionContainer, subOptionPanel,
-          textPanel, tvBrightnessLabel, tvBrightnessValue, tvDrawSizeValue, tvEraserSizeLabel,
-          tvEraserSizeValue, tvGrayscaleLabel, tvGrayscaleValue, tvSaturationLabel,
-          tvSaturationValue, tvTextSizeValue, tvWarmthLabel, tvWarmthValue, warmthSubPanel);
+          filterPanel, grayscaleSubPanel, ivPlaceholder, ivPreview, magicWandPanel, navBar,
+          saturationSubPanel, seekBarBrightness, seekBarDrawSize, seekBarEraserSize,
+          seekBarGrayscale, seekBarSaturation, seekBarTextSize, seekBarTolerance, seekBarWarmth,
+          subOptionContainer, subOptionPanel, textPanel, tvBrightnessLabel, tvBrightnessValue,
+          tvDrawSizeValue, tvEraserSizeLabel, tvEraserSizeValue, tvGrayscaleLabel, tvGrayscaleValue,
+          tvSaturationLabel, tvSaturationValue, tvTextSizeValue, tvToleranceValue, tvWarmthLabel,
+          tvWarmthValue, warmthSubPanel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));
