@@ -361,15 +361,6 @@ class MainActivity : AppCompatActivity() {
             
             override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
         })
-        
-        binding.btnDrawCancel.setOnClickListener {
-            binding.cropImageView.resetDraw()
-            resetToCropMode()
-        }
-        
-        binding.btnDrawConfirm.setOnClickListener {
-            confirmCrop()
-        }
     }
 
     private fun checkAndRequestPermissions() {

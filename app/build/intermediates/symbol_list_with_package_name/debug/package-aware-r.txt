@@ -3193,6 +3193,7 @@ id btnCancel
 id btnColor
 id btnConfirm
 id btnCrop
+id btnDraw
 id btnEraser
 id btnFilter
 id btnFilterCancel
@@ -3242,7 +3243,16 @@ id clip_vertical
 id clockwise
 id closest
 id collapseActionView
+id colorBlack
+id colorBlue
+id colorGreen
+id colorOrange
 id colorPanel
+id colorPurple
+id colorRed
+id colorSelectorContainer
+id colorWhite
+id colorYellow
 id compress
 id confirm_button
 id constraint
@@ -3288,6 +3298,7 @@ id dragLeft
 id dragRight
 id dragStart
 id dragUp
+id drawPanel
 id dropdown_menu
 id easeIn
 id easeInOut
@@ -3519,6 +3530,7 @@ id search_plate
 id search_src_text
 id search_voice_btn
 id seekBarBrightness
+id seekBarDrawSize
 id seekBarEraserSize
 id seekBarGrayscale
 id seekBarSaturation
@@ -3616,6 +3628,7 @@ id transition_transform
 id triangle
 id tvBrightnessLabel
 id tvBrightnessValue
+id tvDrawSizeValue
 id tvEraserSizeLabel
 id tvEraserSizeValue
 id tvGrayscaleLabel

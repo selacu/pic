@@ -49,6 +49,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnCrop;
 
   @NonNull
+  public final Button btnDraw;
+
+  @NonNull
   public final Button btnEraser;
 
   @NonNull
@@ -127,10 +130,40 @@ public final class ActivityMainBinding implements ViewBinding {
   public final HorizontalScrollView buttonOptionScrollView;
 
   @NonNull
+  public final View colorBlack;
+
+  @NonNull
+  public final View colorBlue;
+
+  @NonNull
+  public final View colorGreen;
+
+  @NonNull
+  public final View colorOrange;
+
+  @NonNull
   public final LinearLayout colorPanel;
 
   @NonNull
+  public final View colorPurple;
+
+  @NonNull
+  public final View colorRed;
+
+  @NonNull
+  public final LinearLayout colorSelectorContainer;
+
+  @NonNull
+  public final View colorWhite;
+
+  @NonNull
+  public final View colorYellow;
+
+  @NonNull
   public final CropImageView cropImageView;
+
+  @NonNull
+  public final LinearLayout drawPanel;
 
   @NonNull
   public final LinearLayout eraserPanel;
@@ -163,6 +196,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final SeekBar seekBarBrightness;
 
   @NonNull
+  public final SeekBar seekBarDrawSize;
+
+  @NonNull
   public final SeekBar seekBarEraserSize;
 
   @NonNull
@@ -191,6 +227,9 @@ public final class ActivityMainBinding implements ViewBinding {
 
   @NonNull
   public final TextView tvBrightnessValue;
+
+  @NonNull
+  public final TextView tvDrawSizeValue;
 
   @NonNull
   public final TextView tvEraserSizeLabel;
@@ -225,27 +264,33 @@ public final class ActivityMainBinding implements ViewBinding {
   private ActivityMainBinding(@NonNull ConstraintLayout rootView,
       @NonNull LinearLayout brightnessPanel, @NonNull Button btnBrightness,
       @NonNull Button btnCamera, @NonNull Button btnCancel, @NonNull Button btnColor,
-      @NonNull Button btnConfirm, @NonNull Button btnCrop, @NonNull Button btnEraser,
-      @NonNull Button btnFilter, @NonNull Button btnFilterCancel, @NonNull Button btnFilterConfirm,
-      @NonNull Button btnFilterFisheye, @NonNull Button btnFilterGaussianBlur,
-      @NonNull Button btnFilterVintage, @NonNull Button btnFontSelect, @NonNull Button btnGallery,
-      @NonNull Button btnPerspective, @NonNull Button btnResetBrightness,
-      @NonNull Button btnResetEraserSize, @NonNull Button btnResetGrayscale,
-      @NonNull Button btnResetSaturation, @NonNull Button btnResetWarmth, @NonNull Button btnRotate,
-      @NonNull Button btnSave, @NonNull Button btnSubOption1, @NonNull Button btnSubOption2,
-      @NonNull Button btnSubOption3, @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
-      @NonNull Button btnText, @NonNull Button btnTextCancel, @NonNull Button btnTextConfirm,
-      @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull LinearLayout colorPanel,
-      @NonNull CropImageView cropImageView, @NonNull LinearLayout eraserPanel,
+      @NonNull Button btnConfirm, @NonNull Button btnCrop, @NonNull Button btnDraw,
+      @NonNull Button btnEraser, @NonNull Button btnFilter, @NonNull Button btnFilterCancel,
+      @NonNull Button btnFilterConfirm, @NonNull Button btnFilterFisheye,
+      @NonNull Button btnFilterGaussianBlur, @NonNull Button btnFilterVintage,
+      @NonNull Button btnFontSelect, @NonNull Button btnGallery, @NonNull Button btnPerspective,
+      @NonNull Button btnResetBrightness, @NonNull Button btnResetEraserSize,
+      @NonNull Button btnResetGrayscale, @NonNull Button btnResetSaturation,
+      @NonNull Button btnResetWarmth, @NonNull Button btnRotate, @NonNull Button btnSave,
+      @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
+      @NonNull Button btnSubOption4, @NonNull Button btnSubOption5, @NonNull Button btnText,
+      @NonNull Button btnTextCancel, @NonNull Button btnTextConfirm,
+      @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull View colorBlack,
+      @NonNull View colorBlue, @NonNull View colorGreen, @NonNull View colorOrange,
+      @NonNull LinearLayout colorPanel, @NonNull View colorPurple, @NonNull View colorRed,
+      @NonNull LinearLayout colorSelectorContainer, @NonNull View colorWhite,
+      @NonNull View colorYellow, @NonNull CropImageView cropImageView,
+      @NonNull LinearLayout drawPanel, @NonNull LinearLayout eraserPanel,
       @NonNull EditText etTextInput, @NonNull FloatingActionButton fabConfirm,
       @NonNull LinearLayout filterPanel, @NonNull LinearLayout grayscaleSubPanel,
       @NonNull ImageView ivPlaceholder, @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
       @NonNull LinearLayout saturationSubPanel, @NonNull SeekBar seekBarBrightness,
-      @NonNull SeekBar seekBarEraserSize, @NonNull SeekBar seekBarGrayscale,
-      @NonNull SeekBar seekBarSaturation, @NonNull SeekBar seekBarTextSize,
-      @NonNull SeekBar seekBarWarmth, @NonNull LinearLayout subOptionContainer,
-      @NonNull LinearLayout subOptionPanel, @NonNull LinearLayout textPanel,
-      @NonNull TextView tvBrightnessLabel, @NonNull TextView tvBrightnessValue,
+      @NonNull SeekBar seekBarDrawSize, @NonNull SeekBar seekBarEraserSize,
+      @NonNull SeekBar seekBarGrayscale, @NonNull SeekBar seekBarSaturation,
+      @NonNull SeekBar seekBarTextSize, @NonNull SeekBar seekBarWarmth,
+      @NonNull LinearLayout subOptionContainer, @NonNull LinearLayout subOptionPanel,
+      @NonNull LinearLayout textPanel, @NonNull TextView tvBrightnessLabel,
+      @NonNull TextView tvBrightnessValue, @NonNull TextView tvDrawSizeValue,
       @NonNull TextView tvEraserSizeLabel, @NonNull TextView tvEraserSizeValue,
       @NonNull TextView tvGrayscaleLabel, @NonNull TextView tvGrayscaleValue,
       @NonNull TextView tvSaturationLabel, @NonNull TextView tvSaturationValue,
@@ -259,6 +304,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnColor = btnColor;
     this.btnConfirm = btnConfirm;
     this.btnCrop = btnCrop;
+    this.btnDraw = btnDraw;
     this.btnEraser = btnEraser;
     this.btnFilter = btnFilter;
     this.btnFilterCancel = btnFilterCancel;
@@ -285,8 +331,18 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnTextCancel = btnTextCancel;
     this.btnTextConfirm = btnTextConfirm;
     this.buttonOptionScrollView = buttonOptionScrollView;
+    this.colorBlack = colorBlack;
+    this.colorBlue = colorBlue;
+    this.colorGreen = colorGreen;
+    this.colorOrange = colorOrange;
     this.colorPanel = colorPanel;
+    this.colorPurple = colorPurple;
+    this.colorRed = colorRed;
+    this.colorSelectorContainer = colorSelectorContainer;
+    this.colorWhite = colorWhite;
+    this.colorYellow = colorYellow;
     this.cropImageView = cropImageView;
+    this.drawPanel = drawPanel;
     this.eraserPanel = eraserPanel;
     this.etTextInput = etTextInput;
     this.fabConfirm = fabConfirm;
@@ -297,6 +353,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.navBar = navBar;
     this.saturationSubPanel = saturationSubPanel;
     this.seekBarBrightness = seekBarBrightness;
+    this.seekBarDrawSize = seekBarDrawSize;
     this.seekBarEraserSize = seekBarEraserSize;
     this.seekBarGrayscale = seekBarGrayscale;
     this.seekBarSaturation = seekBarSaturation;
@@ -307,6 +364,7 @@ public final class ActivityMainBinding implements ViewBinding {
     this.textPanel = textPanel;
     this.tvBrightnessLabel = tvBrightnessLabel;
     this.tvBrightnessValue = tvBrightnessValue;
+    this.tvDrawSizeValue = tvDrawSizeValue;
     this.tvEraserSizeLabel = tvEraserSizeLabel;
     this.tvEraserSizeValue = tvEraserSizeValue;
     this.tvGrayscaleLabel = tvGrayscaleLabel;
@@ -385,6 +443,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnCrop;
       Button btnCrop = ViewBindings.findChildViewById(rootView, id);
       if (btnCrop == null) {
+        break missingId;
+      }
+
+      id = R.id.btnDraw;
+      Button btnDraw = ViewBindings.findChildViewById(rootView, id);
+      if (btnDraw == null) {
         break missingId;
       }
 
@@ -544,15 +608,75 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.colorBlack;
+      View colorBlack = ViewBindings.findChildViewById(rootView, id);
+      if (colorBlack == null) {
+        break missingId;
+      }
+
+      id = R.id.colorBlue;
+      View colorBlue = ViewBindings.findChildViewById(rootView, id);
+      if (colorBlue == null) {
+        break missingId;
+      }
+
+      id = R.id.colorGreen;
+      View colorGreen = ViewBindings.findChildViewById(rootView, id);
+      if (colorGreen == null) {
+        break missingId;
+      }
+
+      id = R.id.colorOrange;
+      View colorOrange = ViewBindings.findChildViewById(rootView, id);
+      if (colorOrange == null) {
+        break missingId;
+      }
+
       id = R.id.colorPanel;
       LinearLayout colorPanel = ViewBindings.findChildViewById(rootView, id);
       if (colorPanel == null) {
         break missingId;
       }
 
+      id = R.id.colorPurple;
+      View colorPurple = ViewBindings.findChildViewById(rootView, id);
+      if (colorPurple == null) {
+        break missingId;
+      }
+
+      id = R.id.colorRed;
+      View colorRed = ViewBindings.findChildViewById(rootView, id);
+      if (colorRed == null) {
+        break missingId;
+      }
+
+      id = R.id.colorSelectorContainer;
+      LinearLayout colorSelectorContainer = ViewBindings.findChildViewById(rootView, id);
+      if (colorSelectorContainer == null) {
+        break missingId;
+      }
+
+      id = R.id.colorWhite;
+      View colorWhite = ViewBindings.findChildViewById(rootView, id);
+      if (colorWhite == null) {
+        break missingId;
+      }
+
+      id = R.id.colorYellow;
+      View colorYellow = ViewBindings.findChildViewById(rootView, id);
+      if (colorYellow == null) {
+        break missingId;
+      }
+
       id = R.id.cropImageView;
       CropImageView cropImageView = ViewBindings.findChildViewById(rootView, id);
       if (cropImageView == null) {
+        break missingId;
+      }
+
+      id = R.id.drawPanel;
+      LinearLayout drawPanel = ViewBindings.findChildViewById(rootView, id);
+      if (drawPanel == null) {
         break missingId;
       }
 
@@ -616,6 +740,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.seekBarDrawSize;
+      SeekBar seekBarDrawSize = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarDrawSize == null) {
+        break missingId;
+      }
+
       id = R.id.seekBarEraserSize;
       SeekBar seekBarEraserSize = ViewBindings.findChildViewById(rootView, id);
       if (seekBarEraserSize == null) {
@@ -673,6 +803,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.tvBrightnessValue;
       TextView tvBrightnessValue = ViewBindings.findChildViewById(rootView, id);
       if (tvBrightnessValue == null) {
+        break missingId;
+      }
+
+      id = R.id.tvDrawSizeValue;
+      TextView tvDrawSizeValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvDrawSizeValue == null) {
         break missingId;
       }
 
@@ -737,16 +873,18 @@ public final class ActivityMainBinding implements ViewBinding {
       }
 
       return new ActivityMainBinding((ConstraintLayout) rootView, brightnessPanel, btnBrightness,
-          btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnEraser, btnFilter,
+          btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnDraw, btnEraser, btnFilter,
           btnFilterCancel, btnFilterConfirm, btnFilterFisheye, btnFilterGaussianBlur,
           btnFilterVintage, btnFontSelect, btnGallery, btnPerspective, btnResetBrightness,
           btnResetEraserSize, btnResetGrayscale, btnResetSaturation, btnResetWarmth, btnRotate,
           btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4, btnSubOption5,
-          btnText, btnTextCancel, btnTextConfirm, buttonOptionScrollView, colorPanel, cropImageView,
-          eraserPanel, etTextInput, fabConfirm, filterPanel, grayscaleSubPanel, ivPlaceholder,
-          ivPreview, navBar, saturationSubPanel, seekBarBrightness, seekBarEraserSize,
-          seekBarGrayscale, seekBarSaturation, seekBarTextSize, seekBarWarmth, subOptionContainer,
-          subOptionPanel, textPanel, tvBrightnessLabel, tvBrightnessValue, tvEraserSizeLabel,
+          btnText, btnTextCancel, btnTextConfirm, buttonOptionScrollView, colorBlack, colorBlue,
+          colorGreen, colorOrange, colorPanel, colorPurple, colorRed, colorSelectorContainer,
+          colorWhite, colorYellow, cropImageView, drawPanel, eraserPanel, etTextInput, fabConfirm,
+          filterPanel, grayscaleSubPanel, ivPlaceholder, ivPreview, navBar, saturationSubPanel,
+          seekBarBrightness, seekBarDrawSize, seekBarEraserSize, seekBarGrayscale,
+          seekBarSaturation, seekBarTextSize, seekBarWarmth, subOptionContainer, subOptionPanel,
+          textPanel, tvBrightnessLabel, tvBrightnessValue, tvDrawSizeValue, tvEraserSizeLabel,
           tvEraserSizeValue, tvGrayscaleLabel, tvGrayscaleValue, tvSaturationLabel,
           tvSaturationValue, tvTextSizeValue, tvWarmthLabel, tvWarmthValue, warmthSubPanel);
     }

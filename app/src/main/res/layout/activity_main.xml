@@ -592,8 +592,7 @@
             <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:scrollbars="none"
-                android:layout_marginBottom="16dp">
+                android:scrollbars="none">
 
                 <LinearLayout
                     android:id="@+id/colorSelectorContainer"
@@ -667,28 +666,6 @@
 
                 </LinearLayout>
             </HorizontalScrollView>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center">
-
-                <Button
-                    android:id="@+id/btnDrawCancel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="取消"
-                    android:layout_marginEnd="8dp" />
-
-                <Button
-                    android:id="@+id/btnDrawConfirm"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="✓ 确认"
-                    android:textStyle="bold" />
-
-            </LinearLayout>
 
         </LinearLayout>
 
