@@ -469,44 +469,25 @@ class CropImageView @JvmOverloads constructor(
         eraserPaint.color = 0xFFFFFFFF.toInt()
         eraserPaint.isAntiAlias = true
         
-        val imageWidth = bitmap.width.toFloat()
-        val imageHeight = bitmap.height.toFloat()
-        
-        val displayWidth = width.toFloat()
-        val displayHeight = height.toFloat()
-        
-        val scaleX = imageWidth / (displayWidth / scaleFactor)
-        val scaleY = imageHeight / (displayHeight / scaleFactor)
-        val scale = min(scaleX, scaleY)
-        
-        val offsetX = (displayWidth - imageWidth / scaleFactor * scale) / 2
-        val offsetY = (displayHeight - imageHeight / scaleFactor * scale) / 2
+        val scaleValues = FloatArray(9)
+        displayMatrix.getValues(scaleValues)
+        val scaleX = scaleValues[Matrix.MSCALE_X]
+        val scaleY = scaleValues[Matrix.MSCALE_Y]
+        val averageScale = (Math.abs(scaleX) + Math.abs(scaleY)) / 2
         
         for (stroke in eraserStrokes) {
             val transformedPath = Path()
+            stroke.path.transform(inverseMatrix, transformedPath)
             
-            val matrix = Matrix()
-            matrix.postTranslate(-offsetX, -offsetY)
-            matrix.postScale(1f / scale, 1f / scale)
-            matrix.postScale(scaleFactor, scaleFactor)
-            
-            stroke.path.transform(matrix, transformedPath)
-            
-            eraserPaint.strokeWidth = stroke.size * scaleFactor * scale
+            eraserPaint.strokeWidth = if (averageScale > 0) stroke.size / averageScale else stroke.size
             canvas.drawPath(transformedPath, eraserPaint)
         }
         
         currentEraserPath?.let { path ->
             val transformedPath = Path()
+            path.transform(inverseMatrix, transformedPath)
             
-            val matrix = Matrix()
-            matrix.postTranslate(-offsetX, -offsetY)
-            matrix.postScale(1f / scale, 1f / scale)
-            matrix.postScale(scaleFactor, scaleFactor)
-            
-            path.transform(matrix, transformedPath)
-            
-            eraserPaint.strokeWidth = eraserSize * scaleFactor * scale
+            eraserPaint.strokeWidth = if (averageScale > 0) eraserSize / averageScale else eraserSize
             canvas.drawPath(transformedPath, eraserPaint)
         }
         
