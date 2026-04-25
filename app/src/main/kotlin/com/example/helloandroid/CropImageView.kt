@@ -2198,7 +2198,7 @@ class CropImageView @JvmOverloads constructor(
     
     private fun applyGaussianBlur(bitmap: Bitmap): Bitmap {
         val maxSize = 800
-        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        val scaleRatio = minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
         
         val scaledBitmap = if (scaleRatio < 1f) {
             val matrix = Matrix()
@@ -2208,7 +2208,7 @@ class CropImageView @JvmOverloads constructor(
             bitmap
         }
         
-        val radius = 15
+        val radius = 8
         val width = scaledBitmap.width
         val height = scaledBitmap.height
         
@@ -2324,7 +2324,7 @@ class CropImageView @JvmOverloads constructor(
     
     private fun applyFisheye(bitmap: Bitmap): Bitmap {
         val maxSize = 800
-        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        val scaleRatio = minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
         
         val scaledBitmap = if (scaleRatio < 1f) {
             val matrix = Matrix()
@@ -2338,7 +2338,7 @@ class CropImageView @JvmOverloads constructor(
         val height = scaledBitmap.height
         val centerX = width / 2f
         val centerY = height / 2f
-        val maxRadius = min(centerX, centerY)
+        val maxRadius = minOf(centerX, centerY)
         val strength = 1.5f
         
         val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)

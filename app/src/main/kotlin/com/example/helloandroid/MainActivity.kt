@@ -1,6 +1,7 @@
 package com.example.helloandroid
 
 import android.Manifest
+import android.app.ProgressDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -510,7 +511,13 @@ class MainActivity : AppCompatActivity() {
         
         isFilterProcessing = true
         setFilterButtonsEnabled(false)
-        Toast.makeText(this, "正在应用$filterName...", Toast.LENGTH_SHORT).show()
+        
+        val progressDialog = ProgressDialog(this).apply {
+            setMessage("正在应用$filterName...")
+            setCancelable(false)
+            setProgressStyle(ProgressDialog.STYLE_SPINNER)
+            show()
+        }
         
         lifecycleScope.launch {
             try {
@@ -527,6 +534,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 
                 withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
                     resetFilterButtonStyles()
                     when (filterType) {
                         CropImageView.FILTER_GAUSSIAN_BLUR -> {
@@ -542,6 +550,7 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
+                    progressDialog.dismiss()
                     Toast.makeText(this@MainActivity, "应用滤镜失败: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             } finally {
@@ -555,7 +564,7 @@ class MainActivity : AppCompatActivity() {
     
     private fun applyGaussianBlurSync(bitmap: Bitmap): Bitmap {
         val maxSize = 800
-        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        val scaleRatio = minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
         
         val scaledBitmap = if (scaleRatio < 1f) {
             val matrix = Matrix()
@@ -565,7 +574,7 @@ class MainActivity : AppCompatActivity() {
             bitmap
         }
         
-        val radius = 15
+        val radius = 8
         val width = scaledBitmap.width
         val height = scaledBitmap.height
         
@@ -681,7 +690,7 @@ class MainActivity : AppCompatActivity() {
     
     private fun applyFisheyeSync(bitmap: Bitmap): Bitmap {
         val maxSize = 800
-        val scaleRatio = min(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
+        val scaleRatio = minOf(maxSize.toFloat() / bitmap.width, maxSize.toFloat() / bitmap.height)
         
         val scaledBitmap = if (scaleRatio < 1f) {
             val matrix = Matrix()
@@ -695,7 +704,7 @@ class MainActivity : AppCompatActivity() {
         val height = scaledBitmap.height
         val centerX = width / 2f
         val centerY = height / 2f
-        val maxRadius = min(centerX, centerY)
+        val maxRadius = minOf(centerX, centerY)
         val strength = 1.5f
         
         val result = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
