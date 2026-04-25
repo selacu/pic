@@ -36,6 +36,7 @@ class MainActivity : AppCompatActivity() {
     
     private var currentMode = MODE_NONE
     private var activeSubOptionButton: View? = null
+    private var currentColorSubMode = COLOR_SUB_MODE_NONE
     
     companion object {
         private const val MODE_NONE = 0
@@ -43,6 +44,12 @@ class MainActivity : AppCompatActivity() {
         private const val MODE_ROTATE = 2
         private const val MODE_BRIGHTNESS = 3
         private const val MODE_PERSPECTIVE = 4
+        private const val MODE_COLOR = 5
+        
+        private const val COLOR_SUB_MODE_NONE = 0
+        private const val COLOR_SUB_MODE_SATURATION = 1
+        private const val COLOR_SUB_MODE_WARMTH = 2
+        private const val COLOR_SUB_MODE_GRAYSCALE = 3
     }
 
     private val requestPermissionLauncher =
@@ -106,6 +113,10 @@ class MainActivity : AppCompatActivity() {
             switchMode(MODE_BRIGHTNESS)
         }
         
+        binding.btnColor.setOnClickListener {
+            switchMode(MODE_COLOR)
+        }
+        
         binding.btnPerspective.setOnClickListener {
             switchMode(MODE_PERSPECTIVE)
         }
@@ -163,6 +174,63 @@ class MainActivity : AppCompatActivity() {
             binding.seekBarBrightness.progress = 100
             binding.tvBrightnessValue.text = "0"
             Toast.makeText(this, "亮度已重置", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.seekBarSaturation.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val saturation = (progress - 100).toFloat()
+                binding.cropImageView.setSaturation(saturation)
+                binding.tvSaturationValue.text = saturation.toInt().toString()
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnResetSaturation.setOnClickListener {
+            binding.cropImageView.resetSaturation()
+            binding.seekBarSaturation.progress = 100
+            binding.tvSaturationValue.text = "0"
+            Toast.makeText(this, "饱和度已重置", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.seekBarWarmth.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val warmth = (progress - 100).toFloat()
+                binding.cropImageView.setWarmth(warmth)
+                binding.tvWarmthValue.text = warmth.toInt().toString()
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnResetWarmth.setOnClickListener {
+            binding.cropImageView.resetWarmth()
+            binding.seekBarWarmth.progress = 100
+            binding.tvWarmthValue.text = "0"
+            Toast.makeText(this, "色温已重置", Toast.LENGTH_SHORT).show()
+        }
+        
+        binding.seekBarGrayscale.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: android.widget.SeekBar?, progress: Int, fromUser: Boolean) {
+                val grayscale = progress.toFloat()
+                binding.cropImageView.setGrayscale(grayscale)
+                binding.tvGrayscaleValue.text = grayscale.toInt().toString()
+            }
+            
+            override fun onStartTrackingTouch(seekBar: android.widget.SeekBar?) {}
+            
+            override fun onStopTrackingTouch(seekBar: android.widget.SeekBar?) {}
+        })
+        
+        binding.btnResetGrayscale.setOnClickListener {
+            binding.cropImageView.resetGrayscale()
+            binding.seekBarGrayscale.progress = 0
+            binding.tvGrayscaleValue.text = "0"
+            Toast.makeText(this, "灰色已重置", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -263,6 +331,11 @@ class MainActivity : AppCompatActivity() {
                 binding.cropImageView.resetPerspective()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_BRIGHTNESS)
             }
+            MODE_COLOR -> {
+                showColorSubOptions()
+                binding.cropImageView.resetPerspective()
+                binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_COLOR)
+            }
             MODE_PERSPECTIVE -> {
                 showPerspectiveSubOptions()
                 binding.cropImageView.setOperationMode(CropImageView.OPERATION_MODE_PERSPECTIVE)
@@ -277,6 +350,7 @@ class MainActivity : AppCompatActivity() {
     private fun hideAllSubPanels() {
         binding.buttonOptionScrollView.visibility = View.VISIBLE
         binding.brightnessPanel.visibility = View.GONE
+        binding.colorPanel.visibility = View.GONE
     }
     
     private fun resetSubOptionButtonStyles() {
@@ -337,6 +411,26 @@ class MainActivity : AppCompatActivity() {
         binding.tvBrightnessValue.text = currentBrightness.toString()
     }
     
+    private fun showColorSubOptions() {
+        binding.buttonOptionScrollView.visibility = View.GONE
+        binding.colorPanel.visibility = View.VISIBLE
+        currentColorSubMode = COLOR_SUB_MODE_NONE
+        
+        binding.saturationSubPanel.visibility = View.GONE
+        binding.warmthSubPanel.visibility = View.GONE
+        binding.grayscaleSubPanel.visibility = View.GONE
+        
+        binding.btnSubOption1.text = "饱和度"
+        binding.btnSubOption2.text = "色温"
+        binding.btnSubOption3.text = "灰色"
+        binding.btnSubOption4.visibility = View.GONE
+        binding.btnSubOption5.visibility = View.GONE
+        
+        binding.btnSubOption1.visibility = View.VISIBLE
+        binding.btnSubOption2.visibility = View.VISIBLE
+        binding.btnSubOption3.visibility = View.VISIBLE
+    }
+    
     private fun handleSubOptionClick(optionIndex: Int) {
         when (currentMode) {
             MODE_CROP -> {
@@ -347,6 +441,45 @@ class MainActivity : AppCompatActivity() {
             }
             MODE_PERSPECTIVE -> {
                 handlePerspectiveSubOption(optionIndex)
+            }
+            MODE_COLOR -> {
+                handleColorSubOption(optionIndex)
+            }
+        }
+    }
+    
+    private fun handleColorSubOption(optionIndex: Int) {
+        resetSubOptionButtonStyles()
+        currentColorSubMode = optionIndex
+        
+        binding.saturationSubPanel.visibility = View.GONE
+        binding.warmthSubPanel.visibility = View.GONE
+        binding.grayscaleSubPanel.visibility = View.GONE
+        
+        when (optionIndex) {
+            COLOR_SUB_MODE_SATURATION -> {
+                binding.btnSubOption1.isSelected = true
+                binding.saturationSubPanel.visibility = View.VISIBLE
+                
+                val currentSaturation = binding.cropImageView.getSaturation().toInt()
+                binding.seekBarSaturation.progress = currentSaturation + 100
+                binding.tvSaturationValue.text = currentSaturation.toString()
+            }
+            COLOR_SUB_MODE_WARMTH -> {
+                binding.btnSubOption2.isSelected = true
+                binding.warmthSubPanel.visibility = View.VISIBLE
+                
+                val currentWarmth = binding.cropImageView.getWarmth().toInt()
+                binding.seekBarWarmth.progress = currentWarmth + 100
+                binding.tvWarmthValue.text = currentWarmth.toString()
+            }
+            COLOR_SUB_MODE_GRAYSCALE -> {
+                binding.btnSubOption3.isSelected = true
+                binding.grayscaleSubPanel.visibility = View.VISIBLE
+                
+                val currentGrayscale = binding.cropImageView.getGrayscale().toInt()
+                binding.seekBarGrayscale.progress = currentGrayscale
+                binding.tvGrayscaleValue.text = currentGrayscale.toString()
             }
         }
     }
@@ -468,6 +601,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnCrop.visibility = View.VISIBLE
         binding.btnRotate.visibility = View.VISIBLE
         binding.btnBrightness.visibility = View.VISIBLE
+        binding.btnColor.visibility = View.VISIBLE
         binding.btnPerspective.visibility = View.VISIBLE
         binding.btnCancel.visibility = View.VISIBLE
         binding.btnConfirm.visibility = View.VISIBLE
@@ -475,6 +609,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnSave.visibility = View.VISIBLE
         
         currentMode = MODE_NONE
+        currentColorSubMode = COLOR_SUB_MODE_NONE
         binding.subOptionPanel.visibility = View.GONE
         
         binding.cropImageView.resetPerspective()
@@ -510,6 +645,9 @@ class MainActivity : AppCompatActivity() {
                 MODE_BRIGHTNESS -> {
                     binding.cropImageView.getBitmapWithBrightness()
                 }
+                MODE_COLOR -> {
+                    binding.cropImageView.getBitmapWithColorAdjustments()
+                }
                 else -> {
                     binding.cropImageView.getCroppedBitmap()
                 }
@@ -522,6 +660,8 @@ class MainActivity : AppCompatActivity() {
                 
                 if (currentMode == MODE_BRIGHTNESS) {
                     binding.cropImageView.resetBrightness()
+                } else if (currentMode == MODE_COLOR) {
+                    binding.cropImageView.resetColorAdjustments()
                 }
                 
                 showCropMode()

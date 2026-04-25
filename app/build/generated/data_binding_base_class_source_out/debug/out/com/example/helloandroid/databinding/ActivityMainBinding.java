@@ -39,6 +39,9 @@ public final class ActivityMainBinding implements ViewBinding {
   public final Button btnCancel;
 
   @NonNull
+  public final Button btnColor;
+
+  @NonNull
   public final Button btnConfirm;
 
   @NonNull
@@ -52,6 +55,15 @@ public final class ActivityMainBinding implements ViewBinding {
 
   @NonNull
   public final Button btnResetBrightness;
+
+  @NonNull
+  public final Button btnResetGrayscale;
+
+  @NonNull
+  public final Button btnResetSaturation;
+
+  @NonNull
+  public final Button btnResetWarmth;
 
   @NonNull
   public final Button btnRotate;
@@ -78,10 +90,16 @@ public final class ActivityMainBinding implements ViewBinding {
   public final HorizontalScrollView buttonOptionScrollView;
 
   @NonNull
+  public final LinearLayout colorPanel;
+
+  @NonNull
   public final CropImageView cropImageView;
 
   @NonNull
   public final FloatingActionButton fabConfirm;
+
+  @NonNull
+  public final LinearLayout grayscaleSubPanel;
 
   @NonNull
   public final ImageView ivPlaceholder;
@@ -93,7 +111,19 @@ public final class ActivityMainBinding implements ViewBinding {
   public final LinearLayout navBar;
 
   @NonNull
+  public final LinearLayout saturationSubPanel;
+
+  @NonNull
   public final SeekBar seekBarBrightness;
+
+  @NonNull
+  public final SeekBar seekBarGrayscale;
+
+  @NonNull
+  public final SeekBar seekBarSaturation;
+
+  @NonNull
+  public final SeekBar seekBarWarmth;
 
   @NonNull
   public final LinearLayout subOptionContainer;
@@ -107,29 +137,62 @@ public final class ActivityMainBinding implements ViewBinding {
   @NonNull
   public final TextView tvBrightnessValue;
 
+  @NonNull
+  public final TextView tvGrayscaleLabel;
+
+  @NonNull
+  public final TextView tvGrayscaleValue;
+
+  @NonNull
+  public final TextView tvSaturationLabel;
+
+  @NonNull
+  public final TextView tvSaturationValue;
+
+  @NonNull
+  public final TextView tvWarmthLabel;
+
+  @NonNull
+  public final TextView tvWarmthValue;
+
+  @NonNull
+  public final LinearLayout warmthSubPanel;
+
   private ActivityMainBinding(@NonNull ConstraintLayout rootView,
       @NonNull LinearLayout brightnessPanel, @NonNull Button btnBrightness,
-      @NonNull Button btnCamera, @NonNull Button btnCancel, @NonNull Button btnConfirm,
-      @NonNull Button btnCrop, @NonNull Button btnGallery, @NonNull Button btnPerspective,
-      @NonNull Button btnResetBrightness, @NonNull Button btnRotate, @NonNull Button btnSave,
+      @NonNull Button btnCamera, @NonNull Button btnCancel, @NonNull Button btnColor,
+      @NonNull Button btnConfirm, @NonNull Button btnCrop, @NonNull Button btnGallery,
+      @NonNull Button btnPerspective, @NonNull Button btnResetBrightness,
+      @NonNull Button btnResetGrayscale, @NonNull Button btnResetSaturation,
+      @NonNull Button btnResetWarmth, @NonNull Button btnRotate, @NonNull Button btnSave,
       @NonNull Button btnSubOption1, @NonNull Button btnSubOption2, @NonNull Button btnSubOption3,
       @NonNull Button btnSubOption4, @NonNull Button btnSubOption5,
-      @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull CropImageView cropImageView,
-      @NonNull FloatingActionButton fabConfirm, @NonNull ImageView ivPlaceholder,
+      @NonNull HorizontalScrollView buttonOptionScrollView, @NonNull LinearLayout colorPanel,
+      @NonNull CropImageView cropImageView, @NonNull FloatingActionButton fabConfirm,
+      @NonNull LinearLayout grayscaleSubPanel, @NonNull ImageView ivPlaceholder,
       @NonNull ImageView ivPreview, @NonNull LinearLayout navBar,
-      @NonNull SeekBar seekBarBrightness, @NonNull LinearLayout subOptionContainer,
+      @NonNull LinearLayout saturationSubPanel, @NonNull SeekBar seekBarBrightness,
+      @NonNull SeekBar seekBarGrayscale, @NonNull SeekBar seekBarSaturation,
+      @NonNull SeekBar seekBarWarmth, @NonNull LinearLayout subOptionContainer,
       @NonNull LinearLayout subOptionPanel, @NonNull TextView tvBrightnessLabel,
-      @NonNull TextView tvBrightnessValue) {
+      @NonNull TextView tvBrightnessValue, @NonNull TextView tvGrayscaleLabel,
+      @NonNull TextView tvGrayscaleValue, @NonNull TextView tvSaturationLabel,
+      @NonNull TextView tvSaturationValue, @NonNull TextView tvWarmthLabel,
+      @NonNull TextView tvWarmthValue, @NonNull LinearLayout warmthSubPanel) {
     this.rootView = rootView;
     this.brightnessPanel = brightnessPanel;
     this.btnBrightness = btnBrightness;
     this.btnCamera = btnCamera;
     this.btnCancel = btnCancel;
+    this.btnColor = btnColor;
     this.btnConfirm = btnConfirm;
     this.btnCrop = btnCrop;
     this.btnGallery = btnGallery;
     this.btnPerspective = btnPerspective;
     this.btnResetBrightness = btnResetBrightness;
+    this.btnResetGrayscale = btnResetGrayscale;
+    this.btnResetSaturation = btnResetSaturation;
+    this.btnResetWarmth = btnResetWarmth;
     this.btnRotate = btnRotate;
     this.btnSave = btnSave;
     this.btnSubOption1 = btnSubOption1;
@@ -138,16 +201,29 @@ public final class ActivityMainBinding implements ViewBinding {
     this.btnSubOption4 = btnSubOption4;
     this.btnSubOption5 = btnSubOption5;
     this.buttonOptionScrollView = buttonOptionScrollView;
+    this.colorPanel = colorPanel;
     this.cropImageView = cropImageView;
     this.fabConfirm = fabConfirm;
+    this.grayscaleSubPanel = grayscaleSubPanel;
     this.ivPlaceholder = ivPlaceholder;
     this.ivPreview = ivPreview;
     this.navBar = navBar;
+    this.saturationSubPanel = saturationSubPanel;
     this.seekBarBrightness = seekBarBrightness;
+    this.seekBarGrayscale = seekBarGrayscale;
+    this.seekBarSaturation = seekBarSaturation;
+    this.seekBarWarmth = seekBarWarmth;
     this.subOptionContainer = subOptionContainer;
     this.subOptionPanel = subOptionPanel;
     this.tvBrightnessLabel = tvBrightnessLabel;
     this.tvBrightnessValue = tvBrightnessValue;
+    this.tvGrayscaleLabel = tvGrayscaleLabel;
+    this.tvGrayscaleValue = tvGrayscaleValue;
+    this.tvSaturationLabel = tvSaturationLabel;
+    this.tvSaturationValue = tvSaturationValue;
+    this.tvWarmthLabel = tvWarmthLabel;
+    this.tvWarmthValue = tvWarmthValue;
+    this.warmthSubPanel = warmthSubPanel;
   }
 
   @Override
@@ -201,6 +277,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.btnColor;
+      Button btnColor = ViewBindings.findChildViewById(rootView, id);
+      if (btnColor == null) {
+        break missingId;
+      }
+
       id = R.id.btnConfirm;
       Button btnConfirm = ViewBindings.findChildViewById(rootView, id);
       if (btnConfirm == null) {
@@ -228,6 +310,24 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.btnResetBrightness;
       Button btnResetBrightness = ViewBindings.findChildViewById(rootView, id);
       if (btnResetBrightness == null) {
+        break missingId;
+      }
+
+      id = R.id.btnResetGrayscale;
+      Button btnResetGrayscale = ViewBindings.findChildViewById(rootView, id);
+      if (btnResetGrayscale == null) {
+        break missingId;
+      }
+
+      id = R.id.btnResetSaturation;
+      Button btnResetSaturation = ViewBindings.findChildViewById(rootView, id);
+      if (btnResetSaturation == null) {
+        break missingId;
+      }
+
+      id = R.id.btnResetWarmth;
+      Button btnResetWarmth = ViewBindings.findChildViewById(rootView, id);
+      if (btnResetWarmth == null) {
         break missingId;
       }
 
@@ -279,6 +379,12 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.colorPanel;
+      LinearLayout colorPanel = ViewBindings.findChildViewById(rootView, id);
+      if (colorPanel == null) {
+        break missingId;
+      }
+
       id = R.id.cropImageView;
       CropImageView cropImageView = ViewBindings.findChildViewById(rootView, id);
       if (cropImageView == null) {
@@ -288,6 +394,12 @@ public final class ActivityMainBinding implements ViewBinding {
       id = R.id.fabConfirm;
       FloatingActionButton fabConfirm = ViewBindings.findChildViewById(rootView, id);
       if (fabConfirm == null) {
+        break missingId;
+      }
+
+      id = R.id.grayscaleSubPanel;
+      LinearLayout grayscaleSubPanel = ViewBindings.findChildViewById(rootView, id);
+      if (grayscaleSubPanel == null) {
         break missingId;
       }
 
@@ -309,9 +421,33 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.saturationSubPanel;
+      LinearLayout saturationSubPanel = ViewBindings.findChildViewById(rootView, id);
+      if (saturationSubPanel == null) {
+        break missingId;
+      }
+
       id = R.id.seekBarBrightness;
       SeekBar seekBarBrightness = ViewBindings.findChildViewById(rootView, id);
       if (seekBarBrightness == null) {
+        break missingId;
+      }
+
+      id = R.id.seekBarGrayscale;
+      SeekBar seekBarGrayscale = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarGrayscale == null) {
+        break missingId;
+      }
+
+      id = R.id.seekBarSaturation;
+      SeekBar seekBarSaturation = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarSaturation == null) {
+        break missingId;
+      }
+
+      id = R.id.seekBarWarmth;
+      SeekBar seekBarWarmth = ViewBindings.findChildViewById(rootView, id);
+      if (seekBarWarmth == null) {
         break missingId;
       }
 
@@ -339,12 +475,57 @@ public final class ActivityMainBinding implements ViewBinding {
         break missingId;
       }
 
+      id = R.id.tvGrayscaleLabel;
+      TextView tvGrayscaleLabel = ViewBindings.findChildViewById(rootView, id);
+      if (tvGrayscaleLabel == null) {
+        break missingId;
+      }
+
+      id = R.id.tvGrayscaleValue;
+      TextView tvGrayscaleValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvGrayscaleValue == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSaturationLabel;
+      TextView tvSaturationLabel = ViewBindings.findChildViewById(rootView, id);
+      if (tvSaturationLabel == null) {
+        break missingId;
+      }
+
+      id = R.id.tvSaturationValue;
+      TextView tvSaturationValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvSaturationValue == null) {
+        break missingId;
+      }
+
+      id = R.id.tvWarmthLabel;
+      TextView tvWarmthLabel = ViewBindings.findChildViewById(rootView, id);
+      if (tvWarmthLabel == null) {
+        break missingId;
+      }
+
+      id = R.id.tvWarmthValue;
+      TextView tvWarmthValue = ViewBindings.findChildViewById(rootView, id);
+      if (tvWarmthValue == null) {
+        break missingId;
+      }
+
+      id = R.id.warmthSubPanel;
+      LinearLayout warmthSubPanel = ViewBindings.findChildViewById(rootView, id);
+      if (warmthSubPanel == null) {
+        break missingId;
+      }
+
       return new ActivityMainBinding((ConstraintLayout) rootView, brightnessPanel, btnBrightness,
-          btnCamera, btnCancel, btnConfirm, btnCrop, btnGallery, btnPerspective, btnResetBrightness,
-          btnRotate, btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4,
-          btnSubOption5, buttonOptionScrollView, cropImageView, fabConfirm, ivPlaceholder,
-          ivPreview, navBar, seekBarBrightness, subOptionContainer, subOptionPanel,
-          tvBrightnessLabel, tvBrightnessValue);
+          btnCamera, btnCancel, btnColor, btnConfirm, btnCrop, btnGallery, btnPerspective,
+          btnResetBrightness, btnResetGrayscale, btnResetSaturation, btnResetWarmth, btnRotate,
+          btnSave, btnSubOption1, btnSubOption2, btnSubOption3, btnSubOption4, btnSubOption5,
+          buttonOptionScrollView, colorPanel, cropImageView, fabConfirm, grayscaleSubPanel,
+          ivPlaceholder, ivPreview, navBar, saturationSubPanel, seekBarBrightness, seekBarGrayscale,
+          seekBarSaturation, seekBarWarmth, subOptionContainer, subOptionPanel, tvBrightnessLabel,
+          tvBrightnessValue, tvGrayscaleLabel, tvGrayscaleValue, tvSaturationLabel,
+          tvSaturationValue, tvWarmthLabel, tvWarmthValue, warmthSubPanel);
     }
     String missingId = rootView.getResources().getResourceName(id);
     throw new NullPointerException("Missing required view with ID: ".concat(missingId));

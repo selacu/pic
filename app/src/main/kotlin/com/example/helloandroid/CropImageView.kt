@@ -89,6 +89,18 @@ class CropImageView @JvmOverloads constructor(
     private var brightness: Float = 0f
     private val brightnessPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val brightnessMatrix = ColorMatrix()
+    
+    private var saturation: Float = 0f
+    private val saturationMatrix = ColorMatrix()
+    
+    private var warmth: Float = 0f
+    private val warmthMatrix = ColorMatrix()
+    
+    private var grayscale: Float = 0f
+    private val grayscaleMatrix = ColorMatrix()
+    
+    private val colorAdjustmentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val colorAdjustmentMatrix = ColorMatrix()
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -110,10 +122,23 @@ class CropImageView @JvmOverloads constructor(
         const val OPERATION_MODE_ROTATE = 2
         const val OPERATION_MODE_PERSPECTIVE = 3
         const val OPERATION_MODE_BRIGHTNESS = 4
+        const val OPERATION_MODE_COLOR = 5
         
         const val MIN_BRIGHTNESS = -100f
         const val MAX_BRIGHTNESS = 100f
         const val DEFAULT_BRIGHTNESS = 0f
+        
+        const val MIN_SATURATION = -100f
+        const val MAX_SATURATION = 100f
+        const val DEFAULT_SATURATION = 0f
+        
+        const val MIN_WARMTH = -100f
+        const val MAX_WARMTH = 100f
+        const val DEFAULT_WARMTH = 0f
+        
+        const val MIN_GRAYSCALE = 0f
+        const val MAX_GRAYSCALE = 100f
+        const val DEFAULT_GRAYSCALE = 0f
     }
 
     init {
@@ -242,6 +267,135 @@ class CropImageView @JvmOverloads constructor(
     fun resetBrightness() {
         brightness = DEFAULT_BRIGHTNESS
         updateBrightnessMatrix()
+        invalidate()
+    }
+    
+    fun setSaturation(value: Float) {
+        saturation = value.coerceIn(MIN_SATURATION, MAX_SATURATION)
+        updateSaturationMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    fun getSaturation(): Float {
+        return saturation
+    }
+    
+    fun resetSaturation() {
+        saturation = DEFAULT_SATURATION
+        updateSaturationMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    private fun updateSaturationMatrix() {
+        saturationMatrix.reset()
+        if (saturation != 0f) {
+            val sat = 1f + saturation / 100f
+            val invSat = 1f - sat
+            val R = 0.213f
+            val G = 0.715f
+            val B = 0.072f
+            
+            saturationMatrix.set(floatArrayOf(
+                R * invSat + sat, G * invSat, B * invSat, 0f, 0f,
+                R * invSat, G * invSat + sat, B * invSat, 0f, 0f,
+                R * invSat, G * invSat, B * invSat + sat, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+        }
+    }
+    
+    fun setWarmth(value: Float) {
+        warmth = value.coerceIn(MIN_WARMTH, MAX_WARMTH)
+        updateWarmthMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    fun getWarmth(): Float {
+        return warmth
+    }
+    
+    fun resetWarmth() {
+        warmth = DEFAULT_WARMTH
+        updateWarmthMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    private fun updateWarmthMatrix() {
+        warmthMatrix.reset()
+        if (warmth != 0f) {
+            val adjustedWarmth = warmth / 100f
+            
+            val rScale = 1f + adjustedWarmth * 0.5f
+            val gScale = 1f
+            val bScale = 1f - adjustedWarmth * 0.5f
+            
+            warmthMatrix.setScale(rScale, gScale, bScale, 1f)
+        }
+    }
+    
+    fun setGrayscale(value: Float) {
+        grayscale = value.coerceIn(MIN_GRAYSCALE, MAX_GRAYSCALE)
+        updateGrayscaleMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    fun getGrayscale(): Float {
+        return grayscale
+    }
+    
+    fun resetGrayscale() {
+        grayscale = DEFAULT_GRAYSCALE
+        updateGrayscaleMatrix()
+        updateColorAdjustmentMatrix()
+        invalidate()
+    }
+    
+    private fun updateGrayscaleMatrix() {
+        grayscaleMatrix.reset()
+        if (grayscale != 0f) {
+            val grayFactor = grayscale / 100f
+            val R = 0.213f
+            val G = 0.715f
+            val B = 0.072f
+            
+            grayscaleMatrix.set(floatArrayOf(
+                (1f - grayFactor) + R * grayFactor, G * grayFactor, B * grayFactor, 0f, 0f,
+                R * grayFactor, (1f - grayFactor) + G * grayFactor, B * grayFactor, 0f, 0f,
+                R * grayFactor, G * grayFactor, (1f - grayFactor) + B * grayFactor, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            ))
+        }
+    }
+    
+    private fun updateColorAdjustmentMatrix() {
+        colorAdjustmentMatrix.reset()
+        
+        if (saturation != 0f) {
+            colorAdjustmentMatrix.postConcat(saturationMatrix)
+        }
+        if (warmth != 0f) {
+            colorAdjustmentMatrix.postConcat(warmthMatrix)
+        }
+        if (grayscale != 0f) {
+            colorAdjustmentMatrix.postConcat(grayscaleMatrix)
+        }
+        
+        colorAdjustmentPaint.colorFilter = ColorMatrixColorFilter(colorAdjustmentMatrix)
+    }
+    
+    fun resetColorAdjustments() {
+        saturation = DEFAULT_SATURATION
+        warmth = DEFAULT_WARMTH
+        grayscale = DEFAULT_GRAYSCALE
+        updateSaturationMatrix()
+        updateWarmthMatrix()
+        updateGrayscaleMatrix()
+        updateColorAdjustmentMatrix()
         invalidate()
     }
     
@@ -388,6 +542,10 @@ class CropImageView @JvmOverloads constructor(
     private fun getDrawPaint(): Paint {
         return if (brightness != 0f) brightnessPaint else paint
     }
+    
+    private fun getColorAdjustmentPaint(): Paint {
+        return if (saturation != 0f || warmth != 0f || grayscale != 0f) colorAdjustmentPaint else paint
+    }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -430,6 +588,9 @@ class CropImageView @JvmOverloads constructor(
                 }
                 OPERATION_MODE_BRIGHTNESS -> {
                     canvas.drawBitmap(bitmap, displayMatrix, getDrawPaint())
+                }
+                OPERATION_MODE_COLOR -> {
+                    canvas.drawBitmap(bitmap, displayMatrix, getColorAdjustmentPaint())
                 }
             }
         }
@@ -516,6 +677,9 @@ class CropImageView @JvmOverloads constructor(
             OPERATION_MODE_BRIGHTNESS -> {
                 return handleBrightnessModeTouch(event)
             }
+            OPERATION_MODE_COLOR -> {
+                return handleColorModeTouch(event)
+            }
             else -> {
                 return handleAllModeTouch(event)
             }
@@ -523,6 +687,10 @@ class CropImageView @JvmOverloads constructor(
     }
     
     private fun handleBrightnessModeTouch(event: MotionEvent): Boolean {
+        return false
+    }
+    
+    private fun handleColorModeTouch(event: MotionEvent): Boolean {
         return false
     }
     
@@ -1390,6 +1558,27 @@ class CropImageView @JvmOverloads constructor(
             return applyBrightnessToBitmap(bitmap)
         }
         return null
+    }
+    
+    fun getBitmapWithColorAdjustments(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (saturation == 0f && warmth == 0f && grayscale == 0f) {
+                return bitmap
+            }
+            return applyColorAdjustmentsToBitmap(bitmap)
+        }
+        return null
+    }
+    
+    private fun applyColorAdjustmentsToBitmap(bitmap: Bitmap): Bitmap {
+        val result = Bitmap.createBitmap(bitmap.width, bitmap.height, bitmap.config ?: Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        
+        paint.colorFilter = ColorMatrixColorFilter(colorAdjustmentMatrix)
+        canvas.drawBitmap(bitmap, 0f, 0f, paint)
+        
+        return result
     }
 
     private fun getRotatedBitmap(bitmap: Bitmap): Bitmap? {

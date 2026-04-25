@@ -3190,11 +3190,15 @@ id brightnessPanel
 id btnBrightness
 id btnCamera
 id btnCancel
+id btnColor
 id btnConfirm
 id btnCrop
 id btnGallery
 id btnPerspective
 id btnResetBrightness
+id btnResetGrayscale
+id btnResetSaturation
+id btnResetWarmth
 id btnRotate
 id btnSave
 id btnSubOption1
@@ -3226,6 +3230,7 @@ id clip_vertical
 id clockwise
 id closest
 id collapseActionView
+id colorPanel
 id compress
 id confirm_button
 id constraint
@@ -3311,6 +3316,7 @@ id ghost_view_holder
 id gone
 id graph
 id graph_wrap
+id grayscaleSubPanel
 id group_divider
 id grouping
 id groups
@@ -3476,6 +3482,7 @@ id right_icon
 id right_side
 id rounded
 id row_index_key
+id saturationSubPanel
 id save_non_transition_alpha
 id save_overlay_view
 id sawtooth
@@ -3497,6 +3504,9 @@ id search_plate
 id search_src_text
 id search_voice_btn
 id seekBarBrightness
+id seekBarGrayscale
+id seekBarSaturation
+id seekBarWarmth
 id select_dialog_listview
 id selected
 id selection_type
@@ -3588,6 +3598,12 @@ id transition_transform
 id triangle
 id tvBrightnessLabel
 id tvBrightnessValue
+id tvGrayscaleLabel
+id tvGrayscaleValue
+id tvSaturationLabel
+id tvSaturationValue
+id tvWarmthLabel
+id tvWarmthValue
 id unchecked
 id uniform
 id unlabeled
@@ -3602,6 +3618,7 @@ id view_tree_saved_state_registry_owner
 id view_tree_view_model_store_owner
 id visible
 id visible_removing_fragment_view_tag
+id warmthSubPanel
 id west
 id withText
 id with_icon
