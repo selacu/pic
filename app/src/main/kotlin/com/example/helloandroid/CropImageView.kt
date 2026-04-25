@@ -164,8 +164,8 @@ class CropImageView @JvmOverloads constructor(
                 minScale = scaleFactor
                 maxScale = scaleFactor * 10
 
-                translateX = (viewWidth - bitmapWidth * scaleFactor) / 2
-                translateY = (viewHeight - bitmapHeight * scaleFactor) / 2
+                translateX = viewWidth / 2
+                translateY = viewHeight / 2
             }
 
             updateMatrix()
@@ -179,12 +179,14 @@ class CropImageView @JvmOverloads constructor(
             val bitmapWidth = bitmap.width.toFloat()
             val bitmapHeight = bitmap.height.toFloat()
 
-            val centerX = translateX + bitmapWidth * scaleFactor / 2
-            val centerY = translateY + bitmapHeight * scaleFactor / 2
+            val originalCenterX = bitmapWidth / 2
+            val originalCenterY = bitmapHeight / 2
 
+            displayMatrix.postTranslate(-originalCenterX, -originalCenterY)
+            displayMatrix.postScale(scaleFactor, scaleFactor)
+            displayMatrix.postRotate(rotationDegrees)
             displayMatrix.postTranslate(translateX, translateY)
-            displayMatrix.postScale(scaleFactor, scaleFactor, translateX, translateY)
-            displayMatrix.postRotate(rotationDegrees, centerX, centerY)
+
             displayMatrix.invert(inverseMatrix)
         }
     }
@@ -638,9 +640,6 @@ class CropImageView @JvmOverloads constructor(
     }
 
     private fun getCroppedBitmapWithSwappedDimensions(bitmap: Bitmap): Bitmap? {
-        val originalW = bitmap.width.toFloat()
-        val originalH = bitmap.height.toFloat()
-        
         val rotatedBitmap = getRotatedBitmap(bitmap) ?: return null
         val rotatedW = rotatedBitmap.width.toFloat()
         val rotatedH = rotatedBitmap.height.toFloat()
@@ -652,47 +651,21 @@ class CropImageView @JvmOverloads constructor(
         val savedTranslateX = translateX
         val savedTranslateY = translateY
         val savedRotation = rotationDegrees
+        val savedMinScale = minScale
+        val savedMaxScale = maxScale
         
         try {
             originalBitmap = rotatedBitmap
             rotationDegrees = 0f
             
-            val originalDisplayWidth = originalW * savedScaleFactor
-            val originalDisplayHeight = originalH * savedScaleFactor
-            
-            val isRotated90 = (savedRotation % 360 == 90f || savedRotation % 360 == -270f)
-            val isRotated270 = (savedRotation % 360 == 270f || savedRotation % 360 == -90f)
-            
-            val newScale: Float
-            val newTranslateX: Float
-            val newTranslateY: Float
-            
-            if (isRotated90 || isRotated270) {
-                newScale = savedScaleFactor
-                
-                val originalCenterX = savedTranslateX + originalDisplayWidth / 2
-                val originalCenterY = savedTranslateY + originalDisplayHeight / 2
-                
-                val rotatedDisplayWidth = rotatedW * newScale
-                val rotatedDisplayHeight = rotatedH * newScale
-                
-                newTranslateX = originalCenterX - rotatedDisplayWidth / 2
-                newTranslateY = originalCenterY - rotatedDisplayHeight / 2
-            } else {
-                newScale = savedScaleFactor
-                newTranslateX = savedTranslateX
-                newTranslateY = savedTranslateY
-            }
-            
-            scaleFactor = newScale
-            translateX = newTranslateX
-            translateY = newTranslateY
+            scaleFactor = savedScaleFactor
+            translateX = savedTranslateX
+            translateY = savedTranslateY
             
             minScale = min(viewWidth / rotatedW, viewHeight / rotatedH)
             maxScale = minScale * 10
             
             updateMatrix()
-            updateCropFrame()
             
             return internalGetCroppedBitmap()
         } finally {
@@ -701,6 +674,8 @@ class CropImageView @JvmOverloads constructor(
             translateX = savedTranslateX
             translateY = savedTranslateY
             rotationDegrees = savedRotation
+            minScale = savedMinScale
+            maxScale = savedMaxScale
             updateMatrix()
         }
     }
