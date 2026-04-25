@@ -1381,6 +1381,16 @@ class CropImageView @JvmOverloads constructor(
         
         return result
     }
+    
+    fun getBitmapWithBrightness(): Bitmap? {
+        originalBitmap?.let { bitmap ->
+            if (brightness == 0f) {
+                return bitmap
+            }
+            return applyBrightnessToBitmap(bitmap)
+        }
+        return null
+    }
 
     private fun getRotatedBitmap(bitmap: Bitmap): Bitmap? {
         return try {

@@ -506,11 +506,24 @@ class MainActivity : AppCompatActivity() {
 
     private fun confirmCrop() {
         currentBitmap?.let {
-            val resultBitmap = binding.cropImageView.getCroppedBitmap()
+            val resultBitmap = when (currentMode) {
+                MODE_BRIGHTNESS -> {
+                    binding.cropImageView.getBitmapWithBrightness()
+                }
+                else -> {
+                    binding.cropImageView.getCroppedBitmap()
+                }
+            }
+            
             if (resultBitmap != null) {
                 currentBitmap = resultBitmap
                 croppedBitmap = resultBitmap
                 binding.cropImageView.setImageBitmap(resultBitmap)
+                
+                if (currentMode == MODE_BRIGHTNESS) {
+                    binding.cropImageView.resetBrightness()
+                }
+                
                 showCropMode()
                 Toast.makeText(this, "操作完成，可以继续进行其他编辑", Toast.LENGTH_SHORT).show()
             } else {
