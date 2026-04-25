@@ -138,13 +138,6 @@ class CropImageView @JvmOverloads constructor(
     private val textFramePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textBackgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textConfirmPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private const val TOUCH_MODE_TEXT = 7
-    
-    private const val FONT_STYLE_NORMAL = 0
-    private const val FONT_STYLE_BOLD = 1
-    private const val FONT_STYLE_ITALIC = 2
-    private const val FONT_STYLE_BOLD_ITALIC = 3
-    private const val FONT_STYLE_MONOSPACE = 4
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -191,6 +184,13 @@ class CropImageView @JvmOverloads constructor(
         const val DEFAULT_ERASER_SIZE = 20f
         
         private const val TOUCH_MODE_ERASER = 6
+        private const val TOUCH_MODE_TEXT = 7
+        
+        const val FONT_STYLE_NORMAL = 0
+        const val FONT_STYLE_BOLD = 1
+        const val FONT_STYLE_ITALIC = 2
+        const val FONT_STYLE_BOLD_ITALIC = 3
+        const val FONT_STYLE_MONOSPACE = 4
     }
 
     init {
