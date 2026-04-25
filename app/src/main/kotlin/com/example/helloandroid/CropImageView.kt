@@ -165,6 +165,10 @@ class CropImageView @JvmOverloads constructor(
     private var magicWandPreviewBitmap: Bitmap? = null
     private val magicWandPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val magicWandOverlayPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    
+    private var magicWandScaleRatio = 1.0f
+    private var magicWandScaledBitmap: Bitmap? = null
+    private var magicWandScaledSelection: BooleanArray? = null
 
     companion object {
         private const val INVALID_POINTER_ID = -1
@@ -198,6 +202,9 @@ class CropImageView @JvmOverloads constructor(
         const val MIN_TOLERANCE = 5f
         const val MAX_TOLERANCE = 100f
         const val DEFAULT_TOLERANCE = 30f
+        
+        private const val MAGIC_WAND_MAX_SIZE = 600
+        private const val MAGIC_WAND_QUEUE_INITIAL_CAPACITY = 1024
         
         const val FILTER_NONE = 0
         const val FILTER_GAUSSIAN_BLUR = 1
@@ -2621,10 +2628,6 @@ class CropImageView @JvmOverloads constructor(
     
     fun setMagicWandTolerance(tolerance: Float) {
         magicWandTolerance = tolerance.coerceIn(MIN_TOLERANCE, MAX_TOLERANCE)
-        if (magicWandSelection != null) {
-            updateMagicWandPreview()
-            invalidate()
-        }
     }
     
     fun getMagicWandTolerance(): Float {
@@ -2634,32 +2637,46 @@ class CropImageView @JvmOverloads constructor(
     fun resetMagicWand() {
         magicWandTolerance = DEFAULT_TOLERANCE
         magicWandSelection = null
+        magicWandScaledSelection = null
+        magicWandScaleRatio = 1.0f
         magicWandPreviewBitmap?.recycle()
         magicWandPreviewBitmap = null
+        magicWandScaledBitmap?.recycle()
+        magicWandScaledBitmap = null
         invalidate()
     }
     
     fun resetMagicWandSelection() {
         magicWandSelection = null
+        magicWandScaledSelection = null
         magicWandPreviewBitmap?.recycle()
         magicWandPreviewBitmap = null
         invalidate()
     }
     
-    private fun updateMagicWandPreview() {
+    private fun updateMagicWandPreviewFromScaled() {
         originalBitmap?.let { bitmap ->
             magicWandPreviewBitmap?.recycle()
             magicWandPreviewBitmap = null
             
-            magicWandSelection?.let { selection ->
+            magicWandScaledSelection?.let { scaledSelection ->
+                val scaledWidth = magicWandScaledBitmap?.width ?: return@let
+                val scaledHeight = magicWandScaledBitmap?.height ?: return@let
+                val scaleRatio = magicWandScaleRatio
+                
                 val previewBitmap = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-                val canvas = Canvas(previewBitmap)
                 val pixels = IntArray(bitmap.width * bitmap.height)
                 bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
                 
-                for (i in selection.indices) {
-                    if (selection[i]) {
-                        pixels[i] = 0x00000000
+                for (y in 0 until bitmap.height) {
+                    for (x in 0 until bitmap.width) {
+                        val scaledX = (x / scaleRatio).toInt().coerceIn(0, scaledWidth - 1)
+                        val scaledY = (y / scaleRatio).toInt().coerceIn(0, scaledHeight - 1)
+                        val scaledIndex = scaledY * scaledWidth + scaledX
+                        
+                        if (scaledSelection[scaledIndex]) {
+                            pixels[y * bitmap.width + x] = 0x00000000
+                        }
                     }
                 }
                 
@@ -2671,14 +2688,24 @@ class CropImageView @JvmOverloads constructor(
     
     fun getBitmapWithMagicWand(): Bitmap? {
         originalBitmap?.let { bitmap ->
-            magicWandSelection?.let { selection ->
+            magicWandScaledSelection?.let { scaledSelection ->
+                val scaledWidth = magicWandScaledBitmap?.width ?: return bitmap
+                val scaledHeight = magicWandScaledBitmap?.height ?: return bitmap
+                val scaleRatio = magicWandScaleRatio
+                
                 val result = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
                 val pixels = IntArray(bitmap.width * bitmap.height)
                 bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
                 
-                for (i in selection.indices) {
-                    if (selection[i]) {
-                        pixels[i] = 0x00000000
+                for (y in 0 until bitmap.height) {
+                    for (x in 0 until bitmap.width) {
+                        val scaledX = (x / scaleRatio).toInt().coerceIn(0, scaledWidth - 1)
+                        val scaledY = (y / scaleRatio).toInt().coerceIn(0, scaledHeight - 1)
+                        val scaledIndex = scaledY * scaledWidth + scaledX
+                        
+                        if (scaledSelection[scaledIndex]) {
+                            pixels[y * bitmap.width + x] = 0x00000000
+                        }
                     }
                 }
                 
@@ -2691,19 +2718,51 @@ class CropImageView @JvmOverloads constructor(
         return null
     }
     
+    private fun prepareScaledBitmap(bitmap: Bitmap): Bitmap {
+        magicWandScaledBitmap?.let { 
+            if (it.width == bitmap.width && it.height == bitmap.height) {
+                return it
+            }
+            it.recycle()
+        }
+        
+        val maxSize = MAGIC_WAND_MAX_SIZE
+        val scaleRatio = minOf(
+            maxSize.toFloat() / bitmap.width,
+            maxSize.toFloat() / bitmap.height
+        )
+        
+        magicWandScaleRatio = if (scaleRatio < 1f) scaleRatio else 1f
+        
+        val scaledBitmap = if (scaleRatio < 1f) {
+            val matrix = Matrix()
+            matrix.postScale(scaleRatio, scaleRatio)
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        } else {
+            bitmap
+        }
+        
+        magicWandScaledBitmap = scaledBitmap
+        return scaledBitmap
+    }
+    
     private fun performMagicWandSelection(bitmapX: Int, bitmapY: Int) {
         originalBitmap?.let { bitmap ->
-            val width = bitmap.width
-            val height = bitmap.height
+            val scaledBitmap = prepareScaledBitmap(bitmap)
+            val scaledX = (bitmapX * magicWandScaleRatio).toInt()
+            val scaledY = (bitmapY * magicWandScaleRatio).toInt()
             
-            if (bitmapX < 0 || bitmapX >= width || bitmapY < 0 || bitmapY >= height) {
+            val width = scaledBitmap.width
+            val height = scaledBitmap.height
+            
+            if (scaledX < 0 || scaledX >= width || scaledY < 0 || scaledY >= height) {
                 return
             }
             
             val pixels = IntArray(width * height)
-            bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
+            scaledBitmap.getPixels(pixels, 0, width, 0, 0, width, height)
             
-            val targetPixel = pixels[bitmapY * width + bitmapX]
+            val targetPixel = pixels[scaledY * width + scaledX]
             val targetR = (targetPixel shr 16) and 0xFF
             val targetG = (targetPixel shr 8) and 0xFF
             val targetB = targetPixel and 0xFF
@@ -2711,46 +2770,95 @@ class CropImageView @JvmOverloads constructor(
             val selection = BooleanArray(width * height)
             val toleranceSquared = (magicWandTolerance * 2.55f * magicWandTolerance * 2.55f).toInt()
             
-            val queue = java.util.LinkedList<Pair<Int, Int>>()
-            queue.add(Pair(bitmapX, bitmapY))
-            selection[bitmapY * width + bitmapX] = true
+            val queue = java.util.ArrayDeque<Int>(MAGIC_WAND_QUEUE_INITIAL_CAPACITY)
+            val startIndex = scaledY * width + scaledX
+            queue.add(startIndex)
+            selection[startIndex] = true
             
             while (queue.isNotEmpty()) {
-                val (x, y) = queue.removeFirst()
+                val index = queue.removeFirst()
+                val x = index % width
+                val y = index / width
                 
-                val neighbors = listOf(
-                    Pair(x - 1, y),
-                    Pair(x + 1, y),
-                    Pair(x, y - 1),
-                    Pair(x, y + 1)
-                )
+                if (x > 0) {
+                    val leftIndex = index - 1
+                    if (!selection[leftIndex]) {
+                        val pixel = pixels[leftIndex]
+                        val r = (pixel shr 16) and 0xFF
+                        val g = (pixel shr 8) and 0xFF
+                        val b = pixel and 0xFF
+                        
+                        val dr = r - targetR
+                        val dg = g - targetG
+                        val db = b - targetB
+                        
+                        if (dr * dr + dg * dg + db * db <= toleranceSquared) {
+                            selection[leftIndex] = true
+                            queue.add(leftIndex)
+                        }
+                    }
+                }
                 
-                for ((nx, ny) in neighbors) {
-                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
-                        val index = ny * width + nx
-                        if (!selection[index]) {
-                            val pixel = pixels[index]
-                            val r = (pixel shr 16) and 0xFF
-                            val g = (pixel shr 8) and 0xFF
-                            val b = pixel and 0xFF
-                            
-                            val dr = r - targetR
-                            val dg = g - targetG
-                            val db = b - targetB
-                            
-                            val distSquared = dr * dr + dg * dg + db * db
-                            
-                            if (distSquared <= toleranceSquared) {
-                                selection[index] = true
-                                queue.add(Pair(nx, ny))
-                            }
+                if (x < width - 1) {
+                    val rightIndex = index + 1
+                    if (!selection[rightIndex]) {
+                        val pixel = pixels[rightIndex]
+                        val r = (pixel shr 16) and 0xFF
+                        val g = (pixel shr 8) and 0xFF
+                        val b = pixel and 0xFF
+                        
+                        val dr = r - targetR
+                        val dg = g - targetG
+                        val db = b - targetB
+                        
+                        if (dr * dr + dg * dg + db * db <= toleranceSquared) {
+                            selection[rightIndex] = true
+                            queue.add(rightIndex)
+                        }
+                    }
+                }
+                
+                if (y > 0) {
+                    val topIndex = index - width
+                    if (!selection[topIndex]) {
+                        val pixel = pixels[topIndex]
+                        val r = (pixel shr 16) and 0xFF
+                        val g = (pixel shr 8) and 0xFF
+                        val b = pixel and 0xFF
+                        
+                        val dr = r - targetR
+                        val dg = g - targetG
+                        val db = b - targetB
+                        
+                        if (dr * dr + dg * dg + db * db <= toleranceSquared) {
+                            selection[topIndex] = true
+                            queue.add(topIndex)
+                        }
+                    }
+                }
+                
+                if (y < height - 1) {
+                    val bottomIndex = index + width
+                    if (!selection[bottomIndex]) {
+                        val pixel = pixels[bottomIndex]
+                        val r = (pixel shr 16) and 0xFF
+                        val g = (pixel shr 8) and 0xFF
+                        val b = pixel and 0xFF
+                        
+                        val dr = r - targetR
+                        val dg = g - targetG
+                        val db = b - targetB
+                        
+                        if (dr * dr + dg * dg + db * db <= toleranceSquared) {
+                            selection[bottomIndex] = true
+                            queue.add(bottomIndex)
                         }
                     }
                 }
             }
             
-            magicWandSelection = selection
-            updateMagicWandPreview()
+            magicWandScaledSelection = selection
+            updateMagicWandPreviewFromScaled()
             invalidate()
         }
     }
